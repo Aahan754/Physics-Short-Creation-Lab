@@ -7,7 +7,7 @@ def generate(system,prompt,exclude=None):
  exclude=set(exclude or []); calls=[]
  if os.getenv('GEMINI_API_KEY') and 'gemini' not in exclude:
   def g():
-   m=os.getenv('GEMINI_MODEL','gemini-2.5-flash'); u=f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={os.getenv("GEMINI_API_KEY")}'
+   m=os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'); u=f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={os.getenv("GEMINI_API_KEY")}'
    r=requests.post(u,json={'systemInstruction':{'parts':[{'text':system}]},'contents':[{'parts':[{'text':prompt}]}]},timeout=120); r.raise_for_status()
    return r.json()['candidates'][0]['content']['parts'][0]['text']
   calls.append(('gemini',g))
