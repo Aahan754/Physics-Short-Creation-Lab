@@ -72,12 +72,12 @@ def action_kind(scene):
 
 
 def draw_gradient(im, top, bottom):
-    px = im.load()
+    # One horizontal Pillow primitive per row avoids a slow Python pixel loop.
+    d = ImageDraw.Draw(im)
     for y in range(H):
         t = y / max(1, H - 1)
         c = tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3))
-        for x in range(W):
-            px[x, y] = c
+        d.line((0, y, W, y), fill=c)
 
 
 def star_field(draw, seed, accent, phase):
@@ -302,5 +302,5 @@ def render_story_frames(script, folder, seconds, fps):
         idx = next((i for i,(a,b) in enumerate(boundaries) if a <= frame < b), len(scenes)-1)
         start, end = boundaries[idx]
         phase = (frame-start) / max(1,end-start-1)
-        im = render_scene_frame(scenes[idx], phase, idx, len(scenes), script.get("title","A PHYSICS MYSTERY"), seed=frame//max(1,fps))
+        im = render_scene_frame(scenes[idx], phase, idx, len(scenes), script.get("title","A PHYSICS MYSTERY"), seed=idx)
         im.save(os.path.join(folder, f"{frame:06d}.jpg"), quality=92, optimize=True)
