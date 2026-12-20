@@ -7,7 +7,7 @@ Cloud-first daily physics Shorts pipeline with agent handoffs, source retrieval,
 - GitHub Actions schedule: daily at 15:00 UTC.
 - Model routing: Gemini, then Groq, then OpenRouter (configured providers only).
 - Source verification: retrieves HTTPS source pages from an allowlist of scientific and educational domains before the science-review agent sees evidence.
-- Duplicate protection: SHA-256 fingerprint of normalized title and narration, stored in a tracked JSON ledger committed back to the repository after each run; a serialized workflow prevents concurrent ledger writes. SQLite remains the run-message log.
+- Duplicate protection: SHA-256 fingerprint of normalized topic, title, and narration, stored in a tracked JSON ledger committed back to the repository after each run; a serialized workflow prevents concurrent ledger writes. SQLite remains the run-message log.
 - Publishing: disabled unless the repository Actions variable PUBLISH_TO_YOUTUBE is explicitly set to true.
 - YouTube privacy defaults to private.
 
