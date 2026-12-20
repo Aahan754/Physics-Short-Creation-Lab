@@ -1,58 +1,28 @@
 # Physics Shorts Studio
 
-A cloud-first starter pipeline for generating one short physics explainer video per day, using a small sequence of AI-agent tasks and a procedural stickman renderer.
+Cloud-first daily physics Shorts pipeline with agent handoffs, source retrieval, scientific review, persistent duplicate protection, stickman rendering, technical QA, and guarded YouTube upload.
 
-> **Status: starter project, not a deployed autonomous studio.** The workflow and pipeline need configuration and a successful end-to-end test before unattended use.
+## Operating mode
 
-## What is included
+- GitHub Actions schedule: daily at 15:00 UTC.
+- Model routing: Gemini, then Groq, then OpenRouter (configured providers only).
+- Source verification: retrieves HTTPS source pages from an allowlist of scientific and educational domains before the science-review agent sees evidence.
+- Duplicate protection: SHA-256 fingerprint of normalized topic, title, and narration, stored in a tracked JSON ledger committed back to the repository after each run; a serialized workflow prevents concurrent ledger writes. SQLite remains the run-message log.
+- Publishing: disabled unless the repository Actions variable PUBLISH_TO_YOUTUBE is explicitly set to true.
+- YouTube privacy defaults to private.
 
-- Model-provider fallback for Gemini, Groq, and OpenRouter.
-- A sequential researcher → writer → critic pipeline, with SQLite run/message logging.
-- A procedural vertical-video renderer using Pillow and FFmpeg.
-- Optional Edge TTS narration.
-- Basic technical video checks and a guarded YouTube Data API uploader.
-- A GitHub Actions workflow scheduled daily at 15:00 UTC, plus manual dispatch.
+## Required setup
 
-The agent stages are sequential handoffs, not independent agents conversing in real time. The research stage asks a model to provide source URLs but does not retrieve or independently verify those sources. The critic is not a guarantee of scientific accuracy. The renderer is a simple animated stickman prototype, not a full physics simulation or cinematic animation system.
+Add GEMINI_API_KEY as a GitHub Actions repository secret. Optional provider secrets are GROQ_API_KEY and OPENROUTER_API_KEY.
 
-## Run in GitHub Actions
+For YouTube upload, add YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, and YOUTUBE_REFRESH_TOKEN as repository secrets, then set PUBLISH_TO_YOUTUBE=true as a repository Actions variable. Keep privacy set to private while validating. Never put credentials in source control or chat.
 
-1. Add a repository Actions secret named `GEMINI_API_KEY` (recommended). Optional fallbacks: `GROQ_API_KEY` and `OPENROUTER_API_KEY`.
-2. Open **Actions → Daily Physics Short → Run workflow**.
-3. When the run finishes, download its `physics-short-<run>` artifact and review the video and QA output.
-4. Review the generated script and verify every scientific claim and cited source before publishing.
+## Run and inspect
 
-The scheduled workflow is set for 15:00 UTC daily. GitHub scheduled runs can be delayed, and schedules in public repositories may be disabled after extended repository inactivity. Free compute and model quotas are limited; this is not guaranteed unlimited zero-cost hosting.
+Run Actions → Daily Physics Short → Run workflow. Download the physics-short artifact and inspect episode.json, qa.json, and physics-short.mp4.
 
-## YouTube publishing (disabled by default)
+## Important limitations
 
-Publishing is intentionally off. The default is `PUBLISH_TO_YOUTUBE=false` and `YOUTUBE_PRIVACY_STATUS=private`.
+The agents are separate model calls coordinated through SQLite messages and artifacts, not continuously running autonomous processes. Scientific review combines retrieved source excerpts with an independent model reviewer; it is not a formal proof system or a guarantee of correctness. The source allowlist is conservative and may reject valid sources outside approved domains. The renderer remains a procedural stickman prototype. The tracked JSON episode ledger is committed to the repository after each run; SQLite cache is only for run-message history. Repository ledger writes are serialized by the workflow concurrency group. Free quotas and runner availability are limited, so a zero-dollar target is not a zero-cost service guarantee.
 
-To test YouTube uploads, configure Google OAuth and add the repository Actions secrets `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN`. Then set the repository Actions variable `PUBLISH_TO_YOUTUBE` to `true`. Keep privacy set to `private` while testing; change it only after reviewing the complete workflow and accepting the risk of public uploads.
-
-Do not put API keys, refresh tokens, or other credentials in source files or commits. Use GitHub Actions secrets.
-
-## Local run
-
-Requirements: Python 3.11+, FFmpeg available on `PATH`.
-
-```bash
-pip install -r requirements.txt
-cp .env.example .env
-# Add at least one model API key to .env
-python -m studio
-```
-
-Generated files are written to `output/`.
-
-## Before relying on automation
-
-- Run the workflow manually and inspect the complete artifact.
-- Add real source retrieval and source-level verification; model-generated URLs are not verified by this starter.
-- Improve visual animation, narration timing, caption layout, and content QA.
-- Add monitoring and failure notifications.
-- Keep YouTube publishing private until the output has been repeatedly reviewed.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Publishing remains disabled by default. Do not enable unattended public uploads until multiple complete runs have been manually reviewed.
