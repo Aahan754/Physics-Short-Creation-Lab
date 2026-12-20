@@ -107,39 +107,8 @@ def draw_physics_visual(draw, visual, frame_phase):
         draw.ellipse((px-10, py-10, px+10, py+10), fill=INK)
 
 def render_frames(script, folder):
-    os.makedirs(folder, exist_ok=True)
-    scenes = script.get('scenes') or [{'visual':'A stickman explores physics','caption':'PHYSICS IS WEIRD'}]
-    total = max(1, VIDEO_SECONDS*FPS)
-    scene_span = total / len(scenes)
-    for frame in range(total):
-        t = frame / FPS
-        idx = min(len(scenes)-1, int(frame / scene_span))
-        local = (frame - idx*scene_span) / max(1, scene_span)
-        scene = scenes[idx]
-        visual = str(scene.get('visual', ''))
-        caption = str(scene.get('caption') or script.get('title','A LITTLE PHYSICS'))
-        lower = (caption + ' ' + visual).lower()
-        pose = 'point' if any(w in lower for w in ('force','push','pull','direction')) else 'think' if any(w in lower for w in ('think','idea','why','energy')) else 'jump' if any(w in lower for w in ('jump','bounce')) else 'fall' if any(w in lower for w in ('fall','drop','crash')) else 'walk'
-        emotion = 'surprised' if any(w in lower for w in ('surpris','wow','crash','impact')) else 'happy' if any(w in lower for w in ('fun','amazing','happy','great')) else 'neutral'
-        bob = int(7*math.sin(t*4))
-        im = Image.new('RGB', (W,H), PAPER)
-        d = ImageDraw.Draw(im)
-        d.text((42,42), 'PHYSICS, SIMPLIFIED', font=ft(22, True), fill=INK)
-        d.line((42,86,W-42,86), fill=INK, width=2)
-        wrapped = textwrap.wrap(caption.upper(), width=22)[:3]
-        d.multiline_text((48,125), '\n'.join(wrapped), font=ft(39, True), fill=INK, spacing=9, align='left')
-        # A clean ground line and a single recurring character keep scenes visually consistent.
-        ground = 1000 + (bob if pose == 'jump' else 0)
-        d.line((115, ground+8, 605, ground+8), fill=INK, width=3)
-        draw_stickman(d, 340, ground, local, pose, emotion, 1.0)
-        draw_physics_visual(d, visual, local)
-        detail = textwrap.wrap(visual, width=43)[:3]
-        if detail:
-            d.multiline_text((48,1080), '\n'.join(detail), font=ft(21), fill=INK, spacing=8)
-        # Subtle hand-drawn motion marks, only when a scene calls for movement.
-        if pose in ('jump','fall'):
-            d.arc((265, 850, 415, 965), 195, 330, fill=INK, width=3)
-        im.save(os.path.join(folder, f'{frame:06d}.jpg'), quality=90)
+    from studio.animation import render_story_frames
+    render_story_frames(script, folder, VIDEO_SECONDS, FPS)
 
 async def voice(text, path):
     try:
