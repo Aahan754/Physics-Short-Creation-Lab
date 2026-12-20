@@ -17,3 +17,9 @@ def test_published_status_is_persisted(tmp_path, monkeypatch):
     dedupe.mark_published(fp, "video123")
     data = json.loads(dedupe.LEDGER.read_text())
     assert data["episodes"][0]["status"] == "published:video123"
+
+def test_same_topic_with_reworded_script_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.setattr(dedupe, "LEDGER", tmp_path / "episode_ledger.json")
+    dedupe.claim_episode("run-1", {"topic": "Newton's laws of motion", "title": "Why objects move", "narration": "A body resists changes."})
+    with pytest.raises(RuntimeError, match="Duplicate episode blocked"):
+        dedupe.claim_episode("run-2", {"topic": "Newton's laws of motion", "title": "Understanding inertia", "narration": "Objects resist acceleration."})
