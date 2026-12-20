@@ -291,12 +291,13 @@ def render_story_frames(script, folder, seconds, fps):
     weights = [max(1.0, float(s.get("seconds", 1) or 1)) for s in scenes]
     total_weight = sum(weights)
     boundaries = []
-    cursor = 0
+    cursor = 0.0
     for weight in weights:
-        span = max(1, round(total_frames * weight / total_weight))
-        boundaries.append((cursor, cursor+span))
-        cursor += span
-    boundaries[-1] = (boundaries[-1][0], total_frames)
+        boundaries.append((int(round(cursor * total_frames / total_weight)),
+                           int(round((cursor + weight) * total_frames / total_weight))))
+        cursor += weight
+    boundaries = [(a, max(a + 1, b)) for a, b in boundaries]
+    boundaries[-1] = (min(boundaries[-1][0], total_frames - 1), total_frames)
     for frame in range(total_frames):
         idx = next((i for i,(a,b) in enumerate(boundaries) if a <= frame < b), len(scenes)-1)
         start, end = boundaries[idx]
