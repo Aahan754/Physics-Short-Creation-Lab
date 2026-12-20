@@ -30,20 +30,20 @@ def retrieve_with_repair(task,research):
    if attempt == 2:
     raise RuntimeError("Source verification failed after two URL-repair attempts. "+str(failures[-1])) from exc
    repair,_=agent(task,"researcher_source_repair",
-    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from the approved science domains. Do not invent URLs. Each URL must directly discuss the stated topic. Avoid every failed URL. No summaries or unsupported claims.",
+    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica, Nature, Scientific American or reputable university domains. Do not invent URLs. Each URL must directly discuss the stated topic. Avoid every failed URL. No summaries or unsupported claims.",
     "The physics topic is: "+str(research.get("topic",""))+
     ". Keep the topic unchanged. These URLs failed live retrieval: "+json.dumps(urls)+
     ". Retrieval errors: "+str(exc)+
     ". Return replacement URLs only.")
    replacements=repair.get("source_urls",[])
-   urls=list(dict.fromkeys([u for u in replacements if isinstance(u,str)]+urls))
-   # Try the replacement URLs first; source_verify independently validates each URL.
-   urls=list(dict.fromkeys(replacements+urls))[:8]
+   clean_replacements=[u for u in replacements if isinstance(u,str) and u.startswith("https://")]
+   # Try valid replacement strings first; source_verify still enforces the allowlist and live retrieval.
+   urls=list(dict.fromkeys(clean_replacements+urls))[:8]
  raise RuntimeError("Source verification failed.")
 
 def episode(task):
  research,p1=agent(task,"researcher",
-  "Return JSON only: topic, established_facts (array), assumptions (array), source_urls (array), uncertainties (array). Use HTTPS URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica or reputable university domains. Never invent URLs.",
+  "Return JSON only: topic, established_facts (array), assumptions (array), source_urls (array), uncertainties (array). Use HTTPS URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica, Nature, Scientific American or reputable university domains. Never invent URLs.",
   "Choose one compelling established physics concept for a 40-second educational Short. Give 3-5 precise facts, assumptions, uncertainties and 3-5 authoritative source URLs directly discussing the concept.")
  retrieved=retrieve_with_repair(task,research)
  message(task,"source_verifier","fact_checker","retrieved_evidence",{"sources":[{"url":s["url"],"domain":s["domain"]} for s in retrieved["sources"]]})
