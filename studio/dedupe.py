@@ -3,7 +3,7 @@ import hashlib,json,os,re,tempfile
 from pathlib import Path
 LEDGER=Path(__file__).resolve().parent/"episode_ledger.json"
 def fingerprint(script):
- s=(str(script.get("title",""))+" "+str(script.get("narration",""))).lower()
+ s=(str(script.get("topic",""))+" "+str(script.get("title",""))+" "+str(script.get("narration",""))).lower()
  s=re.sub(r"[^a-z0-9]+"," ",s).strip()
  return hashlib.sha256(s.encode("utf-8")).hexdigest()
 def _read():
