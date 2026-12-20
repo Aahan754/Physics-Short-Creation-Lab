@@ -16,11 +16,36 @@ def agent(task,name,system,prompt,exclude=None):
  message(task,name,"shared_queue","agent_output",{"provider":provider,"text":raw[:10000]})
  return as_json(raw),provider
 
+def retrieve_with_repair(task,research):
+ """Retry broken source URLs with a fresh, topic-preserving researcher pass."""
+ urls=list(research.get("source_urls",[]))
+ failures=[]
+ for attempt in range(3):
+  try:
+   retrieved=retrieve_sources(urls)
+   research["source_urls"]=[s["url"] for s in retrieved["sources"]]
+   return retrieved
+  except RuntimeError as exc:
+   failures.append(str(exc))
+   if attempt == 2:
+    raise RuntimeError("Source verification failed after two URL-repair attempts. "+str(failures[-1])) from exc
+   repair,_=agent(task,"researcher_source_repair",
+    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from the approved science domains. Do not invent URLs. Each URL must directly discuss the stated topic. Avoid every failed URL. No summaries or unsupported claims.",
+    "The physics topic is: "+str(research.get("topic",""))+
+    ". Keep the topic unchanged. These URLs failed live retrieval: "+json.dumps(urls)+
+    ". Retrieval errors: "+str(exc)+
+    ". Return replacement URLs only.")
+   replacements=repair.get("source_urls",[])
+   urls=list(dict.fromkeys([u for u in replacements if isinstance(u,str)]+urls))
+   # Try the replacement URLs first; source_verify independently validates each URL.
+   urls=list(dict.fromkeys(replacements+urls))[:8]
+ raise RuntimeError("Source verification failed.")
+
 def episode(task):
  research,p1=agent(task,"researcher",
   "Return JSON only: topic, established_facts (array), assumptions (array), source_urls (array), uncertainties (array). Use HTTPS URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica or reputable university domains. Never invent URLs.",
   "Choose one compelling established physics concept for a 40-second educational Short. Give 3-5 precise facts, assumptions, uncertainties and 3-5 authoritative source URLs directly discussing the concept.")
- retrieved=retrieve_sources(research.get("source_urls",[]))
+ retrieved=retrieve_with_repair(task,research)
  message(task,"source_verifier","fact_checker","retrieved_evidence",{"sources":[{"url":s["url"],"domain":s["domain"]} for s in retrieved["sources"]]})
  evidence=json.dumps(retrieved["sources"])
  script,p2=agent(task,"writer",
