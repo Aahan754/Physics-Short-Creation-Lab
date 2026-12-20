@@ -37,7 +37,7 @@ def _write(data):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
-            f.write("\\n")
+            f.write("\n")
         os.replace(tmp, LEDGER)
     finally:
         if os.path.exists(tmp):
