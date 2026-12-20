@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Restore persistent studio state
+        uses: actions/cache/restore@v4
+        with:
+          path: studio.db
+          key: physics-studio-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            physics-studio-state-
       - name: Install FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Install dependencies
@@ -29,6 +36,12 @@ jobs:
           PUBLISH_TO_YOUTUBE: ${{ vars.PUBLISH_TO_YOUTUBE || 'false' }}
           YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS || 'private' }}
         run: python -m studio
+      - name: Save persistent studio state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: studio.db
+          key: physics-studio-state-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
