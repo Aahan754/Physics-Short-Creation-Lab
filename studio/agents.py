@@ -30,7 +30,7 @@ def retrieve_with_repair(task,research):
    if attempt == 2:
     raise RuntimeError("Source verification failed after two URL-repair attempts. "+str(failures[-1])) from exc
    repair,_=agent(task,"researcher_source_repair",
-    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica, Nature, Scientific American or reputable university domains. Do not invent URLs. Each URL must directly discuss the stated topic. Avoid every failed URL. No summaries or unsupported claims.",
+    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from NASA, OpenStax, NIST, CERN, APS, AIP, Britannica, LibreTexts, BCcampus Pressbooks, University of Zurich (uzh.ch), or reputable .edu university domains. Do not invent URLs. Each URL must be a direct article/chapter page, not a homepage, subject index, PDF, or search page. Avoid every failed URL exactly. Never repeat a failed URL. Prefer stable textbook/course pages with readable HTML. For quantum tunneling, use these known direct pages when relevant: https://openstax.org/books/university-physics-volume-3/pages/7-6-the-quantum-tunneling-of-particles-through-potential-barriers and https://www.physik.uzh.ch/en/Quantum25/Exhibition/Exhibition/tunneling.html. No summaries or unsupported claims.",
     "The physics topic is: "+str(research.get("topic",""))+
     ". Keep the topic unchanged. These URLs failed live retrieval: "+json.dumps(urls)+
     ". Retrieval errors: "+str(exc)+
@@ -43,7 +43,7 @@ def retrieve_with_repair(task,research):
 
 def episode(task):
  research,p1=agent(task,"researcher",
-  "Return JSON only: topic, established_facts (array), assumptions (array), source_urls (array), uncertainties (array). Use HTTPS URLs from NASA, OpenStax, HyperPhysics, NIST, CERN, APS, AIP, Britannica, Nature, Scientific American or reputable university domains. Never invent URLs.",
+  "Return JSON only: topic, established_facts (array), assumptions (array), source_urls (array), uncertainties (array). Use HTTPS direct article/chapter URLs from NASA, OpenStax, NIST, CERN, APS, AIP, Britannica, LibreTexts, BCcampus Pressbooks, University of Zurich (uzh.ch) or reputable .edu university domains. Prefer stable textbook/course pages that return readable HTML; do not use homepages, subject indexes, PDFs or search pages. Never invent URLs. For quantum tunneling, prefer https://openstax.org/books/university-physics-volume-3/pages/7-6-the-quantum-tunneling-of-particles-through-potential-barriers and https://www.physik.uzh.ch/en/Quantum25/Exhibition/Exhibition/tunneling.html.",
   "Choose one compelling established physics concept for a 40-second educational Short. Give 3-5 precise facts, assumptions, uncertainties and 3-5 authoritative source URLs directly discussing the concept.")
  retrieved=retrieve_with_repair(task,research)
  message(task,"source_verifier","fact_checker","retrieved_evidence",{"sources":[{"url":s["url"],"domain":s["domain"]} for s in retrieved["sources"]]})
