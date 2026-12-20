@@ -127,7 +127,7 @@ def render_frames(script, folder):
         d.text((42,42), 'PHYSICS, SIMPLIFIED', font=ft(22, True), fill=INK)
         d.line((42,86,W-42,86), fill=INK, width=2)
         wrapped = textwrap.wrap(caption.upper(), width=22)[:3]
-        d.multiline_text((48,125), '\\n'.join(wrapped), font=ft(39, True), fill=INK, spacing=9, align='left')
+        d.multiline_text((48,125), '\n'.join(wrapped), font=ft(39, True), fill=INK, spacing=9, align='left')
         # A clean ground line and a single recurring character keep scenes visually consistent.
         ground = 1000 + (bob if pose == 'jump' else 0)
         d.line((115, ground+8, 605, ground+8), fill=INK, width=3)
@@ -135,7 +135,7 @@ def render_frames(script, folder):
         draw_physics_visual(d, visual, local)
         detail = textwrap.wrap(visual, width=43)[:3]
         if detail:
-            d.multiline_text((48,1080), '\\n'.join(detail), font=ft(21), fill=INK, spacing=8)
+            d.multiline_text((48,1080), '\n'.join(detail), font=ft(21), fill=INK, spacing=8)
         # Subtle hand-drawn motion marks, only when a scene calls for movement.
         if pose in ('jump','fall'):
             d.arc((265, 850, 415, 965), 195, 330, fill=INK, width=3)
