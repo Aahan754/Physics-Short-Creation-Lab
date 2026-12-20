@@ -33,4 +33,5 @@ def episode(task):
  valid={s["url"] for s in retrieved["sources"]}
  if len(set(critic.get("evidence_urls") or []) & valid)<2: raise RuntimeError("Science gate failed: reviewer did not cite two retrieved sources.")
  if critic.get("corrected_narration"): script["narration"]=critic["corrected_narration"]
+ script["topic"]=research.get("topic","")
  return {"research":research,"verified_sources":retrieved["sources"],"script":script,"critique":critic,"providers":{"researcher":p1,"writer":p2,"critic":p3}}
