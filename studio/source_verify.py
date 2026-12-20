@@ -3,7 +3,7 @@ import ipaddress, socket
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 import requests
-ALLOWED=("nasa.gov","openstax.org","physicsclassroom.com","hyperphysics.phy-astr.gsu.edu","britannica.com","nist.gov","cern.ch","aps.org","aip.org","noaa.gov","nature.com","scientificamerican.com")
+ALLOWED=("nasa.gov","openstax.org","physicsclassroom.com","hyperphysics.phy-astr.gsu.edu","britannica.com","nist.gov","cern.ch","aps.org","aip.org","noaa.gov","nature.com","scientificamerican.com","libretexts.org","uzh.ch","pressbooks.bccampus.ca")
 class Extractor(HTMLParser):
  def __init__(self): super().__init__(); self.parts=[]; self.skip=0
  def handle_starttag(self,t,a):
