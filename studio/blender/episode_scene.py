@@ -227,8 +227,8 @@ def animate_character(rig, beat, start, end, index):
     recovery = start + (span*3)//4
 
     # Root motion gives actions weight: compress, act, overshoot, settle.
-    travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.0
-    jump_height = 0.78 if action == "jump" else 0.0
+    travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.16 if action == "stumble" else 0.0
+    jump_height = 0.78 if action == "jump" else 0.24 if action == "celebrate" else 0.0
     key(root, start, location=(x-travel, 0, 0), scale=(scale, scale, scale))
     key(root, anticipation, location=(x-travel*0.45, 0, -0.06 if jump_height else 0),
         scale=(scale*1.02, scale*1.02, scale*0.94 if jump_height else scale))
@@ -237,6 +237,13 @@ def animate_character(rig, beat, start, end, index):
     key(root, recovery, location=(x+travel, 0, jump_height*0.22),
         scale=(scale, scale, scale))
     key(root, end, location=(x+travel, 0, 0), scale=(scale, scale, scale))
+    key(root, start, rotation=(0, 0, 0))
+    lean = 0.42 if action == "fall" else 0.28 if action == "stumble" else 0.0
+    side_lean = -0.24 if action == "stumble" else 0.0
+    key(root, anticipation, rotation=(lean * 0.2, 0, side_lean * 0.2))
+    key(root, action_frame, rotation=(lean, 0, side_lean))
+    key(root, recovery, rotation=(lean * 0.35, 0, side_lean * 0.35))
+    key(root, end, rotation=(0, 0, 0))
 
     # A small torso compression/release gives actions weight without changing
     # the deliberately simple stickman silhouette.
@@ -265,10 +272,10 @@ def animate_character(rig, beat, start, end, index):
             "catch": 0.95, "brace": 0.58, "push": 0.52,
             "react": 0.92 if emotion in ("surprised","worried","afraid") else 0.35,
             "think": 0.45 if side == 1 else 0.12,
-            "celebrate": 1.15, "jump": 1.0,
+            "celebrate": 1.15, "jump": 1.0, "stumble": 0.88,
         }.get(action, 0.16)
-        if action in ("push", "brace", "throw"):
-            forward = -0.95 if action == "throw" and side == 1 else (-0.78 if action == "push" else -0.58)
+        if action in ("push", "brace", "throw", "pull"):
+            forward = (0.62 if action == "pull" else -0.95 if action == "throw" and side == 1 else (-0.78 if action == "push" else -0.58))
             start_rot = (0, 0, 0)
             action_rot = (forward, 0, 0)
         else:
@@ -280,7 +287,7 @@ def animate_character(rig, beat, start, end, index):
         key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
         key(pivot, end, rotation=(0, 0, 0))
     for pivot, side in rig["legs"]:
-        swing = 0.42 if action in ("walk", "run", "jump") else 0.08
+        swing = 0.42 if action in ("walk", "run", "jump", "stumble") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
         key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
         key(pivot, action_frame, rotation=(0, side*swing, 0))
