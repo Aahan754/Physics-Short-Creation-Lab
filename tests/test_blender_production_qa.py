@@ -5,7 +5,7 @@ from studio.blender.production_qa import validate_story
 def plan():
     narration = ("Milo drops the ball. It hits the floor and bounces. Each bounce gets smaller. "
                  "Watch the ball squash. It springs back but loses some energy as sound and heat. "
-                 "That is why the next bounce is lower.")
+                 "That is why the next bounce is lower. Milo watches the ball settle. Then he looks back at the spot where it started. The same simple experiment now makes sense. Energy moved into the floor, the sound, and the ball warming slightly during each impact.")
     lines = ["Milo drops the ball.", "It hits the floor and bounces.", "Each bounce gets smaller.",
              "Watch the ball squash.", "It springs back but loses some energy as sound and heat.",
              "That is why the next bounce is lower."]
