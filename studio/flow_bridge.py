@@ -176,8 +176,8 @@ def _build_ffmpeg_command(clips: list[Path], durations: list[float], output: Pat
         label = f"v{i}"
         filters.append(
             f"[{i}:v:0]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-            f"crop={WIDTH}:{HEIGHT},fps={fps},trim=duration={duration:.3f},"
-            f"setpts=PTS-STARTPTS,setsar=1[{label}]"
+            f"crop={WIDTH}:{HEIGHT},fps={fps},tpad=stop_mode=clone:stop_duration={duration:.3f},"
+            f"trim=duration={duration:.3f},setpts=PTS-STARTPTS,setsar=1[{label}]"
         )
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"concat=n={len(clips)}:v=1:a=0[outv]")
