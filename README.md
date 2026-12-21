@@ -28,7 +28,7 @@ The agents are separate model calls coordinated through SQLite messages and arti
 Publishing remains disabled by default. Do not enable unattended public uploads until multiple complete runs have been manually reviewed.
 
 
-## Story-first animation studio
+## Production line standard\n\nSee [docs/PRODUCTION_LINE.md](docs/PRODUCTION_LINE.md) for the research-backed stages, acceptance gates, release controls and current implementation limitations. The Blender package now includes deterministic story/frame/video acceptance checks plus motion diagnostics; artistic and scientific comprehension still require human approval.\n\n## Story-first animation studio
 
 The renderer now compiles narration-linked story beats with explicit visual proof, stable actor roles, props, physics demonstrations, camera shot/move instructions, depth layers, parallax cues, and moving dissolves. See [docs/ANIMATION_STUDIO.md](docs/ANIMATION_STUDIO.md). The renderer remains a deterministic 2.5D Pillow engine—not full 3D—and requires manual visual review before publishing.
 
