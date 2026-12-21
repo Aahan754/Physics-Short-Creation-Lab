@@ -181,21 +181,20 @@ def _build_ffmpeg_command(clips: list[Path], durations: list[float], output: Pat
         )
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"concat=n={len(clips)}:v=1:a=0[outv]")
-    cmd.extend(["-filter_complex", ";".join(filters), "-map", "[outv]"])
     if audio_index is not None:
         total = sum(durations)
         filters.append(
             f"[{audio_index}:a:0]aresample=48000,apad,atrim=duration={total:.3f},"
             "asetpts=PTS-STARTPTS[aout]"
         )
-        cmd[-1] = ";".join(filters)
+    cmd.extend(["-filter_complex", ";".join(filters), "-map", "[outv]"])
+    if audio_index is not None:
         cmd.extend(["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"])
     else:
         cmd.append("-an")
     cmd.extend(["-c:v", "libx264", "-preset", "medium", "-crf", "18",
                 "-pix_fmt", "yuv420p", "-r", str(fps), "-movflags", "+faststart", str(output)])
     return cmd
-
 def assemble_job(job_dir: str | Path, clips_dir: str | Path | None = None,
                  audio_path: str | Path | None = None, output_path: str | Path | None = None) -> Path:
     job = Path(job_dir).expanduser().resolve()
