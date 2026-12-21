@@ -15,7 +15,8 @@
           "src-physics-classroom",
           "src-openstax"
         ],
-        "caveat": "The visible heat and sound are stylized; energy is conserved overall and the exact partition depends on materials and conditions."
+        "caveat": "The visible heat and sound are stylized; energy is conserved overall and the exact partition depends on materials and conditions.",
+        "id": "claim-1"
       }
     ],
     "sources": [
@@ -244,6 +245,28 @@
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
       ]
+    }
+  ],
+  "assets": [
+    {
+      "asset_id": "character-milo",
+      "version": "1.0",
+      "kind": "character"
+    },
+    {
+      "asset_id": "character-nova",
+      "version": "1.0",
+      "kind": "character"
+    },
+    {
+      "asset_id": "prop-bounce-ball",
+      "version": "1.0",
+      "kind": "prop"
+    },
+    {
+      "asset_id": "set-lab-floor",
+      "version": "1.0",
+      "kind": "set"
     }
   ]
 }
