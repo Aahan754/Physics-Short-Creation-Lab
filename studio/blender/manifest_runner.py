@@ -19,6 +19,7 @@ def parse_args():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--output", default="output/production-shots")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="Build and validate the Blender scene without rendering frames")
     return parser.parse_args(raw)
 
 def render_task(scene, task, output_root, resume):
@@ -118,6 +119,9 @@ def main():
                                 for point in curve.keyframe_points: point.interpolation = "BEZIER"
             except (AttributeError, TypeError): pass
     scene.frame_set(1)
+    if args.dry_run:
+        print("MANIFEST_DRY_RUN_PASS shots={} frames={} profile={}".format(len(manifest["shots"]), manifest["total_frames"], manifest["profile"]), flush=True)
+        return
     for task in manifest["shots"]: render_task(scene, task, args.output, args.resume)
     print(f"MANIFEST_RENDER_DONE shots={len(manifest['shots'])} frames={manifest['total_frames']}", flush=True)
 
