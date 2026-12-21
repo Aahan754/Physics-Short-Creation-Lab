@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from studio.production.contract import validate_episode, validate_transition
-from studio.production.render_plan import build_render_plan, write_render_plan
+from studio.production.render_plan import build_render_plan, validate_render_plan, write_render_plan
 
 
 def package_fixture():
@@ -199,6 +199,35 @@ class ProductionContractTests(unittest.TestCase):
             loaded = json.loads(written.read_text(encoding="utf-8"))
             self.assertEqual(loaded["render_plan_sha256"], plan["render_plan_sha256"])
             self.assertFalse(written.with_name(written.name + ".tmp").exists())
+
+
+    def test_generated_manifest_passes_integrity_validation(self):
+        self.assertEqual(validate_render_plan(build_render_plan(package_fixture())), [])
+
+    def test_manifest_tampering_is_detected(self):
+        plan = build_render_plan(package_fixture())
+        plan["shots"][0]["camera_intent"] = "silently changed"
+        self.assertTrue(any("fingerprint mismatch" in e for e in validate_render_plan(plan)))
+
+    def test_manifest_rejects_unsafe_output_paths(self):
+        plan = build_render_plan(package_fixture())
+        plan["shots"][0]["output_dir"] = "../../outside"
+        self.assertTrue(any("safe shot-relative path" in e for e in validate_render_plan(plan)))
+
+    def test_manifest_rejects_malformed_asset_refs_without_crashing(self):
+        plan = build_render_plan(package_fixture())
+        plan["shots"][0]["asset_refs"] = [None]
+        self.assertTrue(validate_render_plan(plan))
+
+    def test_manifest_rejects_gap_or_overlap(self):
+        plan = build_render_plan(package_fixture())
+        plan["shots"][1]["frame_start"] += 1
+        self.assertTrue(any("gap, overlap" in e for e in validate_render_plan(plan)))
+
+    def test_manifest_never_authorizes_publishing(self):
+        plan = build_render_plan(package_fixture())
+        plan["delivery_gates"]["publishing_authorized"] = True
+        self.assertTrue(any("Publishing must remain" in e for e in validate_render_plan(plan)))
 
     def test_stage_transition_is_explicit(self):
         validate_transition("storyboard", "animatic")
