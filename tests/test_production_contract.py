@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+import json
 from studio.production.contract import validate_episode, validate_transition
 
 def package_fixture():
@@ -32,6 +34,11 @@ def package_fixture():
     }
 
 class ProductionContractTests(unittest.TestCase):
+    def test_canonical_bouncing_ball_example_passes(self):
+        path = Path(__file__).parents[1] / "studio" / "production" / "examples" / "bouncing_ball.episode.json"
+        package = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(validate_episode(package), [])
+
     def test_valid_package_passes(self):
         self.assertEqual(validate_episode(package_fixture()), [])
     def test_sources_must_be_independent_domains(self):
