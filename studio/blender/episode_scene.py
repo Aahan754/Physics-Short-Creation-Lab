@@ -209,12 +209,13 @@ def build_character(role, x, m, variant="milo"):
         shoe.location = (0, -0.08, -0.87)
         legs.append((hip, side))
     created = [obj for obj in bpy.data.objects if obj not in before]
-    return {"root": root, "head": head, "mouth": mouth, "brows": brows,
-            "arms": arms, "legs": legs, "objects": created, "role": role}
+    return {"root": root, "torso": torso, "head": head, "eyes": eyes,
+            "mouth": mouth, "brows": brows, "arms": arms, "legs": legs,
+            "objects": created, "role": role}
 
 
 def animate_character(rig, beat, start, end, index):
-    root, head = rig["root"], rig["head"]
+    root, torso, head = rig["root"], rig["torso"], rig["head"]
     actor = beat["actors"][0]
     action = str(actor.get("action", "react"))
     emotion = str(actor.get("emotion", "curious"))
