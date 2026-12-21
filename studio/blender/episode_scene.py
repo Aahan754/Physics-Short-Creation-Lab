@@ -477,6 +477,38 @@ def add_caption(camera, caption, start, end, m, index):
     key(obj, end, scale=(0.001, 0.001, 0.001))
 
 
+def add_physics_callout(camera, beat, start, end, m, index):
+    """Put the key causal idea on screen, not just decorative motion."""
+    visual = str(beat.get("physics_visual", "")).lower()
+    callouts = {
+        "collision": ("IMPACT: THE BALL SQUASHES", "CONTACT CHANGES ITS MOTION"),
+        "gravity": ("GRAVITY PULLS DOWN", "THE FLOOR PUSHES BACK"),
+        "energy": ("ENERGY LEAVES THE BALL", "SOUND + HEAT + FLOOR"),
+    }
+    lines = callouts.get(visual)
+    if not lines:
+        return
+    for line_index, line in enumerate(lines):
+        curve = bpy.data.curves.new(
+            f"Physics explanation | beat {index+1} | line {line_index+1}", "FONT"
+        )
+        curve.body = line
+        curve.align_x = "CENTER"
+        curve.size = 0.205 if line_index == 0 else 0.145
+        curve.extrude = 0.0
+        obj = bpy.data.objects.new(
+            f"Physics callout | beat {index+1} | line {line_index+1}", curve
+        )
+        bpy.context.collection.objects.link(obj)
+        obj.parent = camera
+        obj.location = (0, 1.82 - line_index * 0.30, -8.0)
+        curve.materials.append(m["energy_glow"] if visual == "energy" else m["cyan"])
+        key(obj, start, scale=(0.001, 0.001, 0.001))
+        key(obj, start + 3, scale=(1, 1, 1))
+        key(obj, max(start + 4, end - 3), scale=(1, 1, 1))
+        key(obj, end, scale=(0.001, 0.001, 0.001))
+
+
 def set_up_scene(config, frames_dir):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -627,6 +659,7 @@ def render_episode(payload, config, frames_dir, resume=False):
                     add_impact_effects(m, beat["props"][slot], start, end, index)
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
+        add_physics_callout(camera, beat, start, end, m, index)
 
     # Smooth easing keeps character/camera acting alive; collision keyframes
     # still pin the contact and rebound moments to explicit frames.
