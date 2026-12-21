@@ -286,6 +286,18 @@ def animate_character(rig, beat, start, end, index):
         key(pivot, action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
 
+    # A quick, deterministic blink adds life during held beats; skip high-alert
+    # expressions so surprise and fear remain visually sustained.
+    if emotion not in ("surprised", "afraid", "angry"):
+        blink_frame = start + round(span * 0.68)
+        if blink_frame + 2 < end:
+            for eye in rig["eyes"]:
+                eye_base = (0.068, 0.045, 0.095)
+                key(eye, start, scale=eye_base)
+                key(eye, blink_frame, scale=(0.068, 0.045, 0.008))
+                key(eye, blink_frame + 1, scale=(0.068, 0.045, 0.008))
+                key(eye, blink_frame + 2, scale=eye_base)
+
     # Expression controls keep the face readable even in close shots.
     mouth_scale = {
         "surprised":(0.055,0.035,0.085), "happy":(0.13,0.03,0.055),
