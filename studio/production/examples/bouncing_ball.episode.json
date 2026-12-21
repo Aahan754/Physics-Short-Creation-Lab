@@ -46,6 +46,9 @@
         "change_by_end": "The experiment begins",
         "shot_ids": [
           "shot-1"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -59,6 +62,9 @@
         "change_by_end": "The rebound is established",
         "shot_ids": [
           "shot-2"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -72,6 +78,9 @@
         "change_by_end": "A repeated pattern raises a question",
         "shot_ids": [
           "shot-3"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -85,6 +94,9 @@
         "change_by_end": "Attention moves to the cause",
         "shot_ids": [
           "shot-4"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -98,6 +110,9 @@
         "change_by_end": "The contact mechanism becomes visible",
         "shot_ids": [
           "shot-5"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -111,6 +126,9 @@
         "change_by_end": "Energy transfer is visualized",
         "shot_ids": [
           "shot-6"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       },
       {
@@ -124,6 +142,9 @@
         "change_by_end": "The viewer sees why the bounce shrinks",
         "shot_ids": [
           "shot-7"
+        ],
+        "claim_ids": [
+          "claim-1"
         ]
       }
     ]
