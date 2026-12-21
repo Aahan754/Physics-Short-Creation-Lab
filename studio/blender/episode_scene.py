@@ -490,10 +490,10 @@ def set_up_scene(config, frames_dir):
         raise RuntimeError(f"No supported Eevee engine: {sorted(engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = 32
-    scene.render.resolution_x = config.width
-    scene.render.resolution_y = config.height
+    scene.render.resolution_x = config["width"]
+    scene.render.resolution_y = config["height"]
     scene.render.resolution_percentage = 100
-    scene.render.fps = config.fps
+    scene.render.fps = config["fps"]
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.render.filepath = os.path.join(frames_dir, "frame_")
@@ -501,7 +501,7 @@ def set_up_scene(config, frames_dir):
     scene.view_settings.view_transform = "AgX"
     scene.camera.data.lens = 42
     scene.frame_start = 1
-    scene.frame_end = config.total_frames
+    scene.frame_end = config["total_frames"]
     return scene, camera, hero, nova, m
 
 
@@ -509,16 +509,16 @@ def render_episode(payload, config, frames_dir):
     os.makedirs(frames_dir, exist_ok=True)
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
     # A single continuous physics prop preserves screen-space and causal continuity.
-    prop_kind = str(config.scenes[0]["props"][0].get("kind", "ball"))
+    prop_kind = str(config["scenes"][0]["props"][0].get("kind", "ball"))
     prop_groups = []
-    prop_slots = max(len(beat["props"]) for beat in config.scenes)
+    prop_slots = max(len(beat["props"]) for beat in config["scenes"])
     for slot in range(prop_slots):
-        first = next(beat["props"][slot] for beat in config.scenes if len(beat["props"]) > slot)
+        first = next(beat["props"][slot] for beat in config["scenes"] if len(beat["props"]) > slot)
         group = build_physics_prop(m, str(first.get("kind", "ball")), f"Story prop {slot+1}")
         prop_groups.append(group)
 
     nova_aliases = {"nova", "witness", "friend", "skeptic", "sidekick", "support"}
-    for index, beat in enumerate(config.scenes):
+    for index, beat in enumerate(config["scenes"]):
         start, end = beat["start_frame"], beat["end_frame"] - 1
         if end <= start:
             end = start + 1
@@ -577,6 +577,8 @@ def main():
     with open(cli.story, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
     config = compile_episode(payload, fps=cli.fps)
+    config["width"] = cli.width
+    config["height"] = cli.height
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
