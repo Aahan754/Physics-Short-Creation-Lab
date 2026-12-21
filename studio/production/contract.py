@@ -231,10 +231,15 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
     if expected_end is not None and shots and expected_start != expected_end:
         errors.append(f"shot coverage ends at frame {expected_start - 1}; expected {expected_end - 1} frames")
     for i, shot in enumerate(shots):
-        if isinstance(shot, dict) and shot.get("beat_id") not in beat_ids:
-            errors.append(f"shots[{i}] references unknown beat")
+        if isinstance(shot, dict):
+            beat_ref = shot.get("beat_id")
+            if not isinstance(beat_ref, str) or beat_ref not in beat_ids:
+                errors.append(f"shots[{i}] references unknown beat")
     for i, beat in enumerate(beats):
-        for sid in beat.get("shot_ids", []):
+        refs = beat.get("shot_ids", [])
+        if not isinstance(refs, list):
+            continue
+        for sid in refs:
             if not isinstance(sid, str) or sid not in shot_ids:
                 errors.append(f"editorial.beats[{i}] references unknown shot {sid!r}")
             elif shot_by_id[sid].get("beat_id") != beat.get("id"):
