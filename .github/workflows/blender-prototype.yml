@@ -74,6 +74,15 @@ jobs:
           assert 25 <= duration <= 40, f"Unexpected duration: {duration}"
           print(f"QA passed: {duration:.2f}s, 1080x1920, narration present")
           PY
+      - name: Run production acceptance gates
+        if: success()
+        run: |
+          python3 -m pytest -q tests/test_blender_production_qa.py
+          python3 studio/blender/production_qa.py \
+            --storyboard output/storyboard.json \
+            --frames output/3d_frames \
+            --video output/blender-stickman-prototype.mp4 \
+            --report output/production-qa.json
       - name: Create visual review previews (even after a failed step)
         if: always()
         shell: bash
