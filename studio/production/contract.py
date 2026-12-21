@@ -221,6 +221,54 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
         for field in ("beat_id", "camera_intent", "focus_target", "blocking_action", "physics_model"):
             if not nonempty(shot.get(field)):
                 errors.append(f"shots[{i}].{field} is required")
+        visual = shot.get("visual_plan")
+        if not isinstance(visual, dict):
+            errors.append(f"shots[{i}].visual_plan is required and must be an object")
+        else:
+            camera = visual.get("camera")
+            shot_sizes = {"wide", "medium", "close", "macro", "low_angle", "overhead", "over_shoulder"}
+            moves = {"track", "push_in", "pull_out", "pan", "orbit", "crane", "tilt", "reveal", "follow"}
+            if not isinstance(camera, dict) or camera.get("shot") not in shot_sizes or camera.get("move") not in moves or not nonempty(camera.get("focus")):
+                errors.append(f"shots[{i}].visual_plan.camera needs valid shot, move, and focus")
+            actors = visual.get("actors")
+            actions = {"walk", "run", "jump", "fall", "push", "pull", "point", "think", "throw", "catch", "brace", "react", "demonstrate", "celebrate", "stumble"}
+            emotions = {"curious", "happy", "surprised", "worried", "confident", "angry", "afraid", "focused", "laughing"}
+            if not isinstance(actors, list) or not 1 <= len(actors) <= 2:
+                errors.append(f"shots[{i}].visual_plan.actors must contain one or two actors")
+            else:
+                for actor_index, actor in enumerate(actors):
+                    if not isinstance(actor, dict) or not nonempty(actor.get("role")) or actor.get("action") not in actions or actor.get("emotion") not in emotions:
+                        errors.append(f"shots[{i}].visual_plan.actors[{actor_index}] has invalid role/action/emotion")
+                    elif any(key in actor and not finite_number(actor[key]) for key in ("x", "scale")):
+                        errors.append(f"shots[{i}].visual_plan.actors[{actor_index}] coordinates/scale must be finite")
+            props = visual.get("props")
+            motions = {"fall", "drop", "launch", "rise", "push", "roll", "travel", "bounce", "swing", "orbit", "hold"}
+            if not isinstance(props, list) or not 1 <= len(props) <= 2:
+                errors.append(f"shots[{i}].visual_plan.props must contain one or two props")
+            else:
+                for prop_index, prop in enumerate(props):
+                    if not isinstance(prop, dict) or not nonempty(prop.get("kind")) or prop.get("motion") not in motions:
+                        errors.append(f"shots[{i}].visual_plan.props[{prop_index}] has invalid kind/motion")
+                    elif any(key in prop and not finite_number(prop[key]) for key in ("x", "y")):
+                        errors.append(f"shots[{i}].visual_plan.props[{prop_index}] coordinates must be finite")
+            if visual.get("physics_visual", "") not in ("", "collision", "gravity", "energy"):
+                errors.append(f"shots[{i}].visual_plan.physics_visual is unsupported")
+            physics = visual.get("physics")
+            if physics is not None:
+                if not isinstance(physics, dict) or physics.get("model") not in ("vertical_bounce", "free_fall", "projectile_motion"):
+                    errors.append(f"shots[{i}].visual_plan.physics has an unsupported model")
+                else:
+                    for key in ("drop_height_m", "restitution", "gravity_m_s2", "continuity_retention"):
+                        if key in physics and not finite_number(physics[key]):
+                            errors.append(f"shots[{i}].visual_plan.physics.{key} must be finite")
+                    if "restitution" in physics and not 0 <= physics["restitution"] <= 1:
+                        errors.append(f"shots[{i}].visual_plan.physics.restitution must be between 0 and 1")
+                    if "drop_height_m" in physics and physics["drop_height_m"] < 0:
+                        errors.append(f"shots[{i}].visual_plan.physics.drop_height_m must be non-negative")
+                    if "gravity_m_s2" in physics and physics["gravity_m_s2"] <= 0:
+                        errors.append(f"shots[{i}].visual_plan.physics.gravity_m_s2 must be positive")
+                    if "continuity_retention" in physics and not 0 <= physics["continuity_retention"] <= 1:
+                        errors.append(f"shots[{i}].visual_plan.physics.continuity_retention must be between 0 and 1")
         refs = shot.get("asset_refs")
         if not isinstance(refs, list) or not refs:
             errors.append(f"shots[{i}] needs asset_refs")

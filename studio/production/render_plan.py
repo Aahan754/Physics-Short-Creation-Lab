@@ -47,6 +47,7 @@ def build_render_plan(package: dict[str, Any], profile: str = "preview") -> dict
             "camera_intent": shot["camera_intent"],
             "focus_target": shot["focus_target"],
             "physics_model": shot["physics_model"],
+            "visual_plan": shot["visual_plan"],
         })
 
     canonical = json.dumps(package, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

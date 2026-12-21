@@ -85,3 +85,10 @@ def test_story_rejects_non_finite_prop_coordinates():
     payload["scenes"][0]["props"][0]["y"] = float("inf")
     with pytest.raises(ValueError, match="prop position must be finite"):
         compile_episode(payload)
+
+
+def test_episode_physics_parameters_are_carried_to_each_beat():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["physics"] = {"model": "vertical_bounce", "restitution": 0.84}
+    plan = compile_episode(payload, fps=24)
+    assert all(scene["physics"]["model"] == "vertical_bounce" for scene in plan["scenes"])

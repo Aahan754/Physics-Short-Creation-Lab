@@ -18,10 +18,19 @@ This catches Blender API/runtime problems before a full-length render is attempt
 
 ## Character and visual direction
 
-- Read CHARACTER_BIBLE.md for the locked original designs for Milo and Nova.
-- Read ENGINE_DESIGN.md for architecture, limitations, and the 8/10 acceptance rubric.
-- The style target is original 3D stickmen: oversized smooth heads, simple readable faces, thin capsule limbs, signature hair/clothes/accessories, expressive acting, dimensional environments, motivated camera work, and physics demonstrations tied to the story.
+- Read `CHARACTER_BIBLE.md` for the locked original designs for Milo and Nova.
+- Read `ENGINE_DESIGN.md` for architecture, limitations, and the review rubric.
+- The new default is an articulated 2.5D graphic stickman puppet in a real 3D environment. Independent head, face, torso, arm, hand, leg and foot controls preserve the graphic silhouette while enabling acting.
+- The legacy fully 3D character remains available with `--character-style 3d` for controlled A/B comparison.
 - Do not drift into anime or realistic human proportions.
+
+## Maxxed engine modules
+
+- `puppet_2_5d.py`: articulated graphic puppet, layered face and staggered acting.
+- `physics_models.py`: deterministic SI-unit free-fall, projectile, bounce, energy and impulse models with explicit assumptions.
+- `shot_director.py`: validated camera grammar from explicit shot intent; no narration-keyword guessing.
+- `visual_qa.py`: frame integrity, portrait dimensions, duplicate-frame and luminance-jump warnings.
+- See `MAXXED_ENGINE.md` for usage, assumptions and limitations.
 
 ## Honest limitations
 

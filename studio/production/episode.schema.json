@@ -227,7 +227,8 @@
           "focus_target",
           "blocking_action",
           "physics_model",
-          "asset_refs"
+          "asset_refs",
+          "visual_plan"
         ],
         "properties": {
           "id": {

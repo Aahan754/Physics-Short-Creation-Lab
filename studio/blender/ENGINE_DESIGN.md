@@ -2,7 +2,7 @@
 
 ## What changed
 
-The old Blender prototype was a hard-coded eight-second classroom scene. It was not a video engine. This branch introduces a reusable episode path:
+The old Blender prototype was a hard-coded eight-second classroom scene. It was not a video engine. The maxxed direction now defaults to an articulated 2.5D graphic stickman puppet staged in a real 3D world, with the legacy full-3D puppet retained for side-by-side testing. Each canonical shot now carries explicit camera, actor, prop and physics instructions; keyword-based visual guessing is removed. This branch introduces a reusable episode path:
 
 1. **Storyboard contract** — studio/blender/story.py validates story beats, acting, physical props, camera direction, narration links, and the hook/reveal/payoff arc. It allocates exact frame ranges.
 2. **Reusable cast** — episode_scene.py builds Milo and Nova from a consistent stickman design system. Characters keep the oversized rounded head, slim capsule limbs, simple face, signature hair, and recognizable clothes/accessories.

@@ -51,12 +51,13 @@ jobs:
           mkdir -p output/blender-smoke
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/smoke.json \
-            --frames-dir output/blender-smoke --width 270 --height 480 --fps 12
+            --frames-dir output/blender-smoke --width 270 --height 480 --fps 12 --character-style 2.5d
           count="$(find output/blender-smoke -maxdepth 1 -name 'frame_*.png' | wc -l)"
           if [ "$count" -lt 30 ]; then
             echo "Blender smoke test expected at least 30 frames; got $count"
             exit 1
           fi
+          python3 -m studio.blender.visual_qa --frames-dir output/blender-smoke --width 270 --height 480 --output output/blender-smoke-visual-qa.json
           ffmpeg -y -framerate 12 -start_number 1 -i output/blender-smoke/frame_%04d.png \
             -c:v libx264 -preset ultrafast -pix_fmt yuv420p output/blender-smoke.mp4
           ffprobe -v error -show_entries format=duration:stream=width,height \

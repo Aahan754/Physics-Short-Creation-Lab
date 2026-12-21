@@ -175,7 +175,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "wide",
+          "move": "crane",
+          "focus": "ball"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "react",
+            "emotion": "surprised",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "fall",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "collision",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-2",
@@ -190,7 +222,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "medium",
+          "move": "follow",
+          "focus": "ball"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "think",
+            "emotion": "curious",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "bounce",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "gravity",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-3",
@@ -205,7 +269,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "wide",
+          "move": "track",
+          "focus": "full_demo"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "think",
+            "emotion": "worried",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "bounce",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "gravity",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-4",
@@ -220,7 +316,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "macro",
+          "move": "push_in",
+          "focus": "impact"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "point",
+            "emotion": "focused",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "bounce",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "collision",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-5",
@@ -235,7 +363,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "close",
+          "move": "orbit",
+          "focus": "ball"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "demonstrate",
+            "emotion": "focused",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "bounce",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "energy",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-6",
@@ -250,7 +410,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "close",
+          "move": "track",
+          "focus": "ball"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "point",
+            "emotion": "focused",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "bounce",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "energy",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     },
     {
       "id": "shot-7",
@@ -265,7 +457,39 @@
         "character-milo@1.0",
         "prop-bounce-ball@1.0",
         "set-lab-floor@1.0"
-      ]
+      ],
+      "visual_plan": {
+        "camera": {
+          "shot": "medium",
+          "move": "pull_out",
+          "focus": "milo"
+        },
+        "actors": [
+          {
+            "role": "milo",
+            "action": "catch",
+            "emotion": "confident",
+            "x": 0.3,
+            "scale": 1
+          }
+        ],
+        "props": [
+          {
+            "kind": "ball",
+            "motion": "roll",
+            "x": 0.67,
+            "y": 0.42
+          }
+        ],
+        "physics_visual": "energy",
+        "physics": {
+          "model": "vertical_bounce",
+          "drop_height_m": 2.65,
+          "restitution": 0.84,
+          "gravity_m_s2": 9.81,
+          "continuity_retention": 0.82
+        }
+      }
     }
   ],
   "assets": [

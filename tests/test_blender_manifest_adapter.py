@@ -28,3 +28,21 @@ def test_adapter_frame_ranges_match_blender_story_contract():
     assert compiled["total_frames"] == manifest["total_frames"]
     for task, scene in zip(manifest["shots"], compiled["scenes"]):
         assert (scene["start_frame"], scene["end_frame"]) == (task["frame_start"], task["frame_end_exclusive"])
+
+
+def test_adapter_uses_explicit_camera_actor_and_prop_instructions():
+    package, manifest = _inputs()
+    story = canonical_to_story(package, manifest)
+    first = story["scenes"][0]
+    assert first["camera"] == package["shots"][0]["visual_plan"]["camera"]
+    assert first["actors"] == package["shots"][0]["visual_plan"]["actors"]
+    assert first["props"] == package["shots"][0]["visual_plan"]["props"]
+    assert first["physics"]["model"] == "vertical_bounce"
+
+
+def test_adapter_fails_closed_when_visual_plan_is_missing():
+    package, manifest = _inputs()
+    del manifest["shots"][0]["visual_plan"]
+    import pytest
+    with pytest.raises(ValueError, match="no explicit visual_plan"):
+        canonical_to_story(package, manifest)

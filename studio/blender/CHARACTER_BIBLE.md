@@ -2,7 +2,7 @@
 
 ## Visual target
 
-Create an original cast that preserves the reference's readable stickman silhouette: oversized smooth rounded heads, very slim torsos, thin clearly separated limbs, simple expressive faces, and instantly identifiable clothing/accessories. The finish is dimensional and cinematic; the anatomy remains graphic and deliberately simple. Never drift into anime, realistic human proportions, or generic toy/chibi bodies.
+Create an original cast that preserves the reference's readable stickman silhouette: oversized smooth rounded heads, very slim torsos, thin clearly separated limbs, simple expressive faces, and instantly identifiable clothing/accessories. The default implementation is an articulated 2.5D graphic puppet: shallow independent head/face/body/limb pieces staged in a real 3D environment. The legacy full-3D implementation remains available for controlled comparison. The finish is cinematic; the anatomy remains graphic and deliberately simple. Never drift into anime, realistic human proportions, or generic toy/chibi bodies.
 
 ## Lead: Milo
 
@@ -22,7 +22,7 @@ Create an original cast that preserves the reference's readable stickman silhoue
 
 ## Rig specification
 
-Use a reusable hierarchy with root, torso, head, left/right shoulder, elbow, wrist, hip, knee, and ankle controls. Geometry is parented to controls with transforms preserved. The head, brows, eyes, mouth, hands, and feet must be independently addressable. Expose high-level actions (idle, walk, run, jump, fall, stumble, push, pull, throw, catch, brace, point, think, celebrate) that blend rather than snapping between unrelated poses.
+Use a reusable hierarchy with root, torso, head, left/right shoulder, elbow, wrist, hip, knee, and ankle controls. Geometry is parented to controls with transforms preserved. The head, brows, eyes, mouth, hands, and feet must be independently addressable. The 2.5D puppet keeps each facial feature and limb segment separate so expressions and acting can be keyed independently. Expose high-level actions (idle, walk, run, jump, fall, stumble, push, pull, throw, catch, brace, point, think, celebrate) that blend rather than snapping between unrelated poses.
 
 ## Animation quality rules
 
