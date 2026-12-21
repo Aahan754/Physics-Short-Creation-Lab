@@ -27,7 +27,9 @@ def args_from_cli():
     parser.add_argument("--height", type=int, default=1280)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--samples", type=int, default=8,
-                        help="Eevee temporal samples; 8 is the fast cloud-render preset")
+                        help="Eevee temporal samples; lower values trade some antialiasing for speed")
+    parser.add_argument("--render-scale", type=float, default=1.0,
+                        help="Internal render scale; final encoding can upscale to delivery size")
     parser.add_argument("--resume", action="store_true",
                         help="Skip existing non-empty frame images")
     return parser.parse_args(raw)
@@ -560,8 +562,11 @@ def set_up_scene(config, frames_dir):
     samples = max(1, min(64, int(config.get("samples", 8))))
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = samples
-    scene.render.resolution_x = config["width"]
-    scene.render.resolution_y = config["height"]
+    render_scale = float(config.get("render_scale", 1.0))
+    if not 0.25 <= render_scale <= 1.0:
+        raise ValueError("render_scale must be between 0.25 and 1.0")
+    scene.render.resolution_x = max(2, int(round(config["width"] * render_scale)))
+    scene.render.resolution_y = max(2, int(round(config["height"] * render_scale)))
     scene.render.resolution_percentage = 100
     scene.render.fps = config["fps"]
     scene.render.image_settings.file_format = "PNG"
@@ -686,6 +691,7 @@ def main():
     config["width"] = cli.width
     config["height"] = cli.height
     config["samples"] = cli.samples
+    config["render_scale"] = cli.render_scale
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
