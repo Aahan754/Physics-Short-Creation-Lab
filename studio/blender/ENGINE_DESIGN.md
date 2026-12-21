@@ -60,3 +60,8 @@ The 8-sample cloud preset is a speed-oriented starting point, not a claim that v
 - Bounce peaks decay across successive beats, not just within a single shot. A cut to a new camera angle no longer resets the same ball to its original high rebound. The retention factor is an authored visual parameter and is explicitly not presented as a universal material constant.
 - Character performances now include subtle torso compression/release, timed blinks on held beats, and dedicated fall/stumble/pull/celebrate poses. High-alert surprise/fear reactions hold their eyes open.
 - These are authored animation curves, not a rigid-body simulation. Any episode-specific physical values still need science review and must agree with the narration.
+
+
+## Beginner-first physics on screen
+
+The renderer now turns the storyboard's `physics_visual` intent into brief on-screen causal callouts for collision, gravity, and energy-transfer beats. The labels are deliberately short enough for a phone screen and are paired with the corresponding authored motion. They are not a substitute for checking the actual frame composition: the review contact sheet must confirm that callouts do not cover Milo, the object, or subtitles.
