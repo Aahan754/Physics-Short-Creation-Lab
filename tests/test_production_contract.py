@@ -15,7 +15,7 @@ def package_fixture():
         {"id":"b5","purpose":"payoff","narration_line":"Now they understand.","audience_question":"What should we remember?","actor_intention":"share the insight","action":"catch the rolling ball","visual_proof":"Milo and Nova react to the final low bounce","change_by_end":"The cause is understood","shot_ids":["s5"]},
     ]
     shots = [
-        {"id":f"s{i}","beat_id":f"b{i}","start_frame":1+(i-1)*48,"end_frame":1+i*48,
+        {"id":f"s{i}","beat_id":f"b{i}","start_frame":1+(i-1)*72,"end_frame":1+i*72,
          "camera_intent":"follow cause and effect","focus_target":"ball",
          "blocking_action":"actor demonstrates the beat","physics_model":"damped bounce energy transfer",
          "asset_refs":["milo@1.0","ball@1.0"]}
@@ -23,14 +23,14 @@ def package_fixture():
     ]
     return {
         "schema_version":"1.0","episode_id":"pilot-bounce-001","topic":"Why bounces shrink",
-        "target_audience":"people with no physics background","target_runtime_seconds":40,
+        "target_audience":"people with no physics background","target_runtime_seconds":15,\n        "assets":[{"asset_id":"milo","version":"1.0","kind":"character"},\n                  {"asset_id":"ball","version":"1.0","kind":"prop"}],
         "science":{"learning_objective":"Explain why a bouncing ball loses mechanical energy",
           "claims":[{"text":"Each bounce is lower because some mechanical energy transfers to surroundings",
                      "source_ids":["src1","src2"],"caveat":"Simplified demonstration; energy is conserved overall"}],
           "sources":[{"id":"src1","url":"https://www.physicsclassroom.com/example"},
                      {"id":"src2","url":"https://www.openstax.org/example"}]},
         "editorial":{"narration":narration,"beats":beats},
-        "cast":[{"asset_id":"milo-stickman","version":"1.0","role":"lead"}],"shots":shots
+        "cast":[{"asset_id":"milo","version":"1.0","role":"lead"}],"shots":shots
     }
 
 class ProductionContractTests(unittest.TestCase):
@@ -57,6 +57,39 @@ class ProductionContractTests(unittest.TestCase):
         data=package_fixture()
         data["editorial"]["beats"][0]["visual_proof"]=""
         self.assertTrue(any("visual_proof" in e for e in validate_episode(data)))
+    def test_story_requires_hook_reveal_and_payoff(self):
+        data = package_fixture()
+        data["editorial"]["beats"][0]["purpose"] = "setup"
+        self.assertTrue(any("hook, reveal, and payoff" in e for e in validate_episode(data)))
+
+    def test_shots_must_cover_exact_runtime_without_gaps(self):
+        data = package_fixture()
+        data["shots"][1]["start_frame"] = 75
+        self.assertTrue(any("gaps/overlaps" in e for e in validate_episode(data)))
+
+    def test_shot_total_must_match_episode_runtime(self):
+        data = package_fixture()
+        data["target_runtime_seconds"] = 16
+        self.assertTrue(any("shot coverage ends" in e for e in validate_episode(data)))
+
+    def test_shot_asset_versions_must_exist(self):
+        data = package_fixture()
+        data["shots"][0]["asset_refs"][1] = "ball@9.9"
+        self.assertTrue(any("unknown asset/version" in e for e in validate_episode(data)))
+
+    def test_duplicate_source_ids_fail(self):
+        data = package_fixture()
+        data["science"]["sources"][1]["id"] = "src1"
+        self.assertTrue(any("source ID" in e for e in validate_episode(data)))
+
+    def test_non_finite_runtime_fails(self):
+        data = package_fixture()
+        data["target_runtime_seconds"] = float("nan")
+        self.assertTrue(any("finite number" in e for e in validate_episode(data)))
+
+    def test_non_object_root_fails_cleanly(self):
+        self.assertTrue(validate_episode([]))
+
     def test_stage_transition_is_explicit(self):
         validate_transition("storyboard","animatic")
         with self.assertRaises(ValueError):
