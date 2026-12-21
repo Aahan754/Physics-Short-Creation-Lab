@@ -148,6 +148,12 @@ class ProductionContractTests(unittest.TestCase):
         data["editorial"]["beats"][0]["shot_ids"] = None
         self.assertTrue(validate_episode(data))
 
+
+    def test_every_beat_must_reference_known_science_claims(self):
+        data = package_fixture()
+        data["editorial"]["beats"][0]["claim_ids"] = ["claim-missing"]
+        self.assertTrue(any("unknown science claim" in e for e in validate_episode(data)))
+
     def test_stage_transition_is_explicit(self):
         validate_transition("storyboard", "animatic")
         with self.assertRaises(ValueError):
