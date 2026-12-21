@@ -73,3 +73,13 @@ def test_character_color_is_stable_for_role_across_scene_order():
     hero_later = next(a for a in later["actors"] if a["role"] == "hero")
     assert hero_first["color"] == hero_later["color"]
     assert later["camera"]["move"] in {"track", "push_in", "pull_out", "pan", "orbit", "crane", "tilt", "reveal", "follow"}
+
+
+def test_physics_overlay_is_reserved_for_experiment_and_reveal_beats():
+    from studio.animation import should_draw_physics_overlay
+    assert should_draw_physics_overlay({"story_purpose": "experiment"})
+    assert should_draw_physics_overlay({"story_purpose": "reveal"})
+    assert should_draw_physics_overlay({"story_purpose": "payoff"})
+    assert not should_draw_physics_overlay({"story_purpose": "hook"})
+    assert not should_draw_physics_overlay({"story_purpose": "setup"})
+    assert not should_draw_physics_overlay({"story_purpose": "escalation"})
