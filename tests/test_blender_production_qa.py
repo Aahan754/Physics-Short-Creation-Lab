@@ -61,14 +61,14 @@ def test_rejects_missing_physics_visual():
 def test_rejects_missing_camera_move():
     payload = load_story()
     payload["scenes"][0]["camera"]["move"] = ""
-    with pytest.raises(ValueError, match="camera shot and motivated move"):
+    with pytest.raises(ValueError, match="invalid camera direction"):
         validate_story(payload)
 
 
 def test_rejects_missing_teaching_prop():
     payload = load_story()
     payload["scenes"][0]["props"] = []
-    with pytest.raises(ValueError, match="at least one actor and one teaching prop"):
+    with pytest.raises(ValueError, match="needs 1-2 physical props"):
         validate_story(payload)
 
 
