@@ -458,8 +458,10 @@ def render_episode(payload, config, frames_dir):
         if end <= start:
             end = start + 1
         active_roles = {str(actor.get("role", "milo")).lower() for actor in beat["actors"]}
+        nova_aliases = {"nova", "witness", "friend", "skeptic", "sidekick", "support"}
+        has_nova = bool(active_roles & nova_aliases)
         for rig in (hero, nova):
-            is_active = rig is hero or rig["role"].lower() in active_roles
+            is_active = rig is hero or has_nova
             for obj in rig["objects"]:
                 obj.hide_render = not is_active
                 obj.keyframe_insert(data_path="hide_render", frame=max(1, start - 1))
@@ -468,7 +470,7 @@ def render_episode(payload, config, frames_dir):
             if is_active:
                 for actor in beat["actors"]:
                     role = str(actor.get("role", "milo")).lower()
-                    if (rig is hero and role not in ("nova", "support", "witness")) or (rig is nova and role == "nova"):
+                    if (rig is hero and role not in nova_aliases) or (rig is nova and role in nova_aliases):
                         actor_beat = dict(beat)
                         actor_beat["actors"] = [actor]
                         animate_character(rig, actor_beat, start, end, index)
