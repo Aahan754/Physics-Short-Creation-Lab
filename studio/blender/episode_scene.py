@@ -143,6 +143,7 @@ def build_environment(m):
 
 def build_character(role, x, m, variant="milo"):
     """Reusable graphic stickman: oversized head, slim capsule limbs, signature outfit."""
+    before = set(bpy.data.objects)
     root = empty(f"{role} | root", (x, 0, 0))
     is_nova = variant == "nova"
     jacket = m["nova_jacket"] if is_nova else m["hoodie"]
@@ -163,13 +164,13 @@ def build_character(role, x, m, variant="milo"):
     eyes = []
     brows = []
     for side in (-1, 1):
-        eye = uv_sphere(f"{role} | eye", (side * 0.20, -0.492, 2.64), (0.068, 0.045, 0.095), m["ink"], 24)
+        eye = uv_sphere(f"{role} | eye", (side * 0.20, -0.555, 2.64), (0.068, 0.045, 0.095), m["ink"], 24)
         eye.parent = root
         eyes.append(eye)
-        brow = rounded_cube(f"{role} | expressive brow", (side * 0.20, -0.50, 2.80), (0.18, 0.045, 0.045), m["hair"] if not is_nova else m["nova_hair"], 0.02)
+        brow = rounded_cube(f"{role} | expressive brow", (side * 0.20, -0.565, 2.80), (0.18, 0.045, 0.045), m["hair"] if not is_nova else m["nova_hair"], 0.02)
         brow.parent = root
         brows.append(brow)
-    mouth = uv_sphere(f"{role} | mouth", (0, -0.525, 2.37), (0.10, 0.025, 0.035), m["ink"], 24)
+    mouth = uv_sphere(f"{role} | mouth", (0, -0.565, 2.37), (0.10, 0.025, 0.035), m["ink"], 24)
     mouth.parent = root
     # Hoodie pocket and drawstrings are simple graphic details, not human realism.
     pocket = rounded_cube(f"{role} | hoodie pocket", (0, -0.225, 1.42), (0.25, 0.035, 0.18), m["hoodie_detail"] if not is_nova else m["gold"], 0.04)
@@ -200,8 +201,9 @@ def build_character(role, x, m, variant="milo"):
         shoe.parent = hip
         shoe.location = (0, -0.08, -0.87)
         legs.append((hip, side))
+    created = [obj for obj in bpy.data.objects if obj not in before]
     return {"root": root, "head": head, "mouth": mouth, "brows": brows,
-            "arms": arms, "legs": legs, "role": role}
+            "arms": arms, "legs": legs, "objects": created, "role": role}
 
 
 def animate_character(rig, beat, start, end, index):
@@ -366,8 +368,8 @@ def set_up_scene(config, frames_dir):
     hero = build_character("Milo", -1.5, m, "milo")
     # Nova is available to scenes that request a second actor; she stays hidden otherwise.
     nova = build_character("Nova", 1.8, m, "nova")
-    nova["root"].hide_render = True
-    nova["root"].hide_viewport = True
+    for obj in nova["objects"]:
+        obj.hide_render = True
 
     bpy.ops.object.camera_add(location=(0, -10.5, 3.2))
     camera = bpy.context.object
@@ -412,13 +414,21 @@ def render_episode(payload, config, frames_dir):
         start, end = beat["start_frame"], beat["end_frame"] - 1
         if end <= start:
             end = start + 1
-        actors = beat["actors"]
-        selected = hero
-        if any(str(a.get("role", "")).lower() == "nova" for a in actors):
-            nova["root"].hide_render = False
-            nova["root"].hide_viewport = False
-            selected = nova if str(actors[0].get("role", "")).lower() == "nova" else hero
-        animate_character(selected, beat, start, end, index)
+        active_roles = {str(actor.get("role", "milo")).lower() for actor in beat["actors"]}
+        for rig in (hero, nova):
+            is_active = rig is hero or rig["role"].lower() in active_roles
+            for obj in rig["objects"]:
+                obj.hide_render = not is_active
+                obj.keyframe_insert(data_path="hide_render", frame=max(1, start - 1))
+                obj.hide_render = is_active
+                obj.keyframe_insert(data_path="hide_render", frame=start)
+            if is_active:
+                for actor in beat["actors"]:
+                    role = str(actor.get("role", "milo")).lower()
+                    if (rig is hero and role not in ("nova", "support", "witness")) or (rig is nova and role == "nova"):
+                        actor_beat = dict(beat)
+                        actor_beat["actors"] = [actor]
+                        animate_character(rig, actor_beat, start, end, index)
         animate_prop(physics_prop, beat, start, end, index)
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
