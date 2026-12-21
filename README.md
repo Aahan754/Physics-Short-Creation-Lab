@@ -36,3 +36,15 @@ The renderer now compiles narration-linked story beats with explicit visual proo
 ## Experimental 3D episode engine
 
 A separate Blender-based story renderer is under active development in studio/blender/. It includes an original stickman character bible, a validated beat-to-frame contract, procedural 3D sets/characters/props/camera moves, neural narration, a review contact sheet, and a real Blender runtime smoke test on pull requests. It is intentionally isolated from the daily production renderer until full videos are manually reviewed against the 8/10 quality rubric in studio/blender/ENGINE_DESIGN.md. Do not enable public publishing based on CI success alone.
+
+
+## Complete production system redesign
+
+The target architecture and migration plan are in [docs/PRODUCTION_ARCHITECTURE.md](docs/PRODUCTION_ARCHITECTURE.md). The canonical episode package contract and example live in `studio/production/`. Validate the example before rendering with:
+
+```bash
+python -m studio.production.contract studio/production/examples/bouncing_ball.episode.json
+python -m pytest -q tests/test_production_contract.py
+```
+
+This is the first enforceable foundation, not a claim that the full production system is already implemented. The legacy daily renderer and experimental Blender renderer remain separate until the new workflow passes its pilot reviews. Publishing remains disabled.
