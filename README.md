@@ -36,3 +36,8 @@ The renderer now compiles narration-linked story beats with explicit visual proo
 ## Experimental 3D episode engine
 
 A separate Blender-based story renderer is under active development in studio/blender/. It includes an original stickman character bible, a validated beat-to-frame contract, procedural 3D sets/characters/props/camera moves, neural narration, a review contact sheet, and a real Blender runtime smoke test on pull requests. It is intentionally isolated from the daily production renderer until full videos are manually reviewed against the 8/10 quality rubric in studio/blender/ENGINE_DESIGN.md. Do not enable public publishing based on CI success alone.
+
+
+## Production line V2
+
+The redesigned, gate-driven Blender workflow and its pre-render/final-delivery QA are documented in [docs/PRODUCTION_LINE_V2.md](docs/PRODUCTION_LINE_V2.md). The fast preflight runs before the expensive render; final delivery checks never authorize publishing or replace human review.
