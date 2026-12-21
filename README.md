@@ -27,12 +27,24 @@ The agents are separate model calls coordinated through SQLite messages and arti
 
 Publishing remains disabled by default. Do not enable unattended public uploads until multiple complete runs have been manually reviewed.
 
-
 ## Story-first animation studio
 
 The renderer now compiles narration-linked story beats with explicit visual proof, stable actor roles, props, physics demonstrations, camera shot/move instructions, depth layers, parallax cues, and moving dissolves. See [docs/ANIMATION_STUDIO.md](docs/ANIMATION_STUDIO.md). The renderer remains a deterministic 2.5D Pillow engine—not full 3D—and requires manual visual review before publishing.
 
-
 ## Experimental 3D episode engine
 
 A separate Blender-based story renderer is under active development in studio/blender/. It includes an original stickman character bible, a validated beat-to-frame contract, procedural 3D sets/characters/props/camera moves, neural narration, a review contact sheet, and a real Blender runtime smoke test on pull requests. It is intentionally isolated from the daily production renderer until full videos are manually reviewed against the 8/10 quality rubric in studio/blender/ENGINE_DESIGN.md. Do not enable public publishing based on CI success alone.
+
+## Free Google Flow handoff
+
+Google Flow has no published public API, so this project does not use an API key or automate private browser endpoints. The optional free/manual bridge prepares one continuity-aware prompt per storyboard scene, creates a character reference pack, and assembles clips downloaded from Flow.
+
+See [docs/FLOW_BRIDGE.md](docs/FLOW_BRIDGE.md). Start with:
+
+    python -m studio.flow_bridge prepare output/episode.json --out output/flow-job
+
+After manually generating and downloading the clips into output/flow-job/clips/, assemble:
+
+    python -m studio.flow_bridge assemble --job output/flow-job --audio output/voice.mp3
+
+This does not publish videos; human review and existing publishing gates remain required.
