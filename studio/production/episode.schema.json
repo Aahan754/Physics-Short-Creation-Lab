@@ -135,7 +135,8 @@
               "action",
               "visual_proof",
               "change_by_end",
-              "shot_ids"
+              "shot_ids",
+              "claim_ids"
             ],
             "properties": {
               "id": {
@@ -171,6 +172,13 @@
                 "minLength": 1
               },
               "shot_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claim_ids": {
                 "type": "array",
                 "minItems": 1,
                 "items": {
