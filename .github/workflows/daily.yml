@@ -24,8 +24,14 @@ jobs:
           key: physics-studio-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             physics-studio-state-
-      - name: Verify FFmpeg
-        run: ffmpeg -version
+      - name: Install FFmpeg from Ubuntu repositories
+        run: |
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-" \
+            -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Produce
@@ -46,7 +52,7 @@ jobs:
         if: always()
         run: |
           git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git config user.email 41898282+users.noreply.github.com
           git add studio/episode_ledger.json
           if ! git diff --cached --quiet; then
             git commit -m 'Update physics episode ledger'
