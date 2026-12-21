@@ -27,7 +27,9 @@ def args_from_cli():
     parser.add_argument("--height", type=int, default=1280)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--samples", type=int, default=8,
-                        help="Eevee temporal samples; 8 is the fast cloud-render preset")
+                        help="Eevee temporal samples; lower values trade some antialiasing for speed")
+    parser.add_argument("--render-scale", type=float, default=1.0,
+                        help="Internal render scale; final encoding can upscale to delivery size")
     parser.add_argument("--resume", action="store_true",
                         help="Skip existing non-empty frame images")
     return parser.parse_args(raw)
@@ -58,7 +60,7 @@ def rounded_cube(name, location, dimensions, material, bevel=0.08):
     if bevel:
         mod = obj.modifiers.new("Crafted soft edges", "BEVEL")
         mod.width = bevel
-        mod.segments = 4
+        mod.segments = 2
         obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return obj
 
@@ -92,7 +94,7 @@ def local_cylinder(name, parent, z, length, radius, material):
     bpy.ops.object.shade_smooth()
     bevel = obj.modifiers.new("Soft capsule ends", "BEVEL")
     bevel.width = min(radius * 0.45, length * 0.08)
-    bevel.segments = 3
+    bevel.segments = 2
     obj.modifiers.new("Weighted normals", "WEIGHTED_NORMAL")
     return obj
 
@@ -122,6 +124,11 @@ def add_soft_lights(target=(0, 0, 1.8)):
         light.data.color = color
         light.data.shape = "DISK"
         light.data.size = size
+        # Shadow maps are disproportionately expensive on software-rendered CI.
+        # Keep the soft three-point lighting, but let the floor/material shading
+        # carry form instead of tracing three costly shadow maps per frame.
+        if hasattr(light.data, "use_shadow"):
+            light.data.use_shadow = False
         look_at(light, target)
     area("Warm cinematic key", (-4.5, -5.5, 7), 1250, (1.0, 0.78, 0.62), 5.0)
     area("Cool soft fill", (4.5, -2.0, 4.5), 900, (0.56, 0.78, 1.0), 4.0)
@@ -322,9 +329,9 @@ def animate_character(rig, beat, start, end, index):
 
 def build_physics_prop(m, kind, name):
     if kind in ("ball", "bounce", "collision", "gravity", "energy", "inertia", "air_resistance", "buoyancy"):
-        obj = uv_sphere(name, (0, 0, 0), (0.36, 0.36, 0.36), m["orange"], 48)
+        obj = uv_sphere(name, (0, 0, 0), (0.36, 0.36, 0.36), m["orange"], 32)
         # Thin seam makes rotation readable in close shots.
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.29, minor_radius=0.018, major_segments=48, minor_segments=10)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.29, minor_radius=0.018, major_segments=32, minor_segments=8)
         seam = bpy.context.object
         seam.name = name + " | seam"
         seam.parent = obj
@@ -397,7 +404,7 @@ def add_impact_effects(m, prop, start, end, index):
         if impact + 10 >= end:
             continue
         bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.018,
-                                         major_segments=40, minor_segments=8,
+                                         major_segments=24, minor_segments=6,
                                          location=(x, y, 0.035))
         ring = bpy.context.object
         ring.name = f"Impact wave | beat {index+1} | {n+1}"
@@ -409,7 +416,7 @@ def add_impact_effects(m, prop, start, end, index):
         for particle_index, offset in enumerate((-0.18, 0.0, 0.18)):
             particle = uv_sphere(
                 f"Energy particle | beat {index+1} | {n+1} | {particle_index+1}",
-                (x+offset, y, 0.12), (0.055,0.055,0.055), m["energy_glow"], 16
+                (x+offset, y, 0.12), (0.055,0.055,0.055), m["energy_glow"], 12
             )
             key(particle, impact, location=(x+offset,y,0.12), scale=(0.001,0.001,0.001))
             key(particle, impact+2, location=(x+offset,y,0.18), scale=(0.065,0.065,0.065))
@@ -560,18 +567,24 @@ def set_up_scene(config, frames_dir):
     samples = max(1, min(64, int(config.get("samples", 8))))
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
         scene.eevee.taa_render_samples = samples
-    scene.render.resolution_x = config["width"]
-    scene.render.resolution_y = config["height"]
+    render_scale = float(config.get("render_scale", 1.0))
+    if not 0.25 <= render_scale <= 1.0:
+        raise ValueError("render_scale must be between 0.25 and 1.0")
+    scene.render.resolution_x = max(2, int(round(config["width"] * render_scale)))
+    scene.render.resolution_y = max(2, int(round(config["height"] * render_scale)))
     scene.render.resolution_percentage = 100
     scene.render.fps = config["fps"]
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     # Lower PNG compression spends less CPU time per frame; disk usage is
     # temporary and the final H.264 encode remains compact.
-    scene.render.image_settings.compression = 5
+    scene.render.image_settings.compression = 0
     if hasattr(scene.render, "use_persistent_data"):
         scene.render.use_persistent_data = True
     scene.render.film_transparent = False
+    # The prototype uses direct area lighting and does not need Eevee ray tracing.
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "use_raytracing"):
+        scene.eevee.use_raytracing = False
     scene.render.filepath = os.path.join(frames_dir, "frame_")
     scene.world.color = (0.025, 0.035, 0.055)
     scene.view_settings.view_transform = "AgX"
@@ -686,6 +699,7 @@ def main():
     config["width"] = cli.width
     config["height"] = cli.height
     config["samples"] = cli.samples
+    config["render_scale"] = cli.render_scale
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
