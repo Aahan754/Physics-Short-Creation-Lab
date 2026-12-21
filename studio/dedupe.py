@@ -44,18 +44,41 @@ def _write(data):
             os.unlink(tmp)
 
 
+def used_topics():
+    """Return normalized topics already present in the durable ledger."""
+    return sorted({
+        item.get("topic_key", "")
+        for item in _read()["episodes"]
+        if item.get("topic_key")
+    })
+
+
+def duplicate_reason(script):
+    """Return a useful duplicate explanation, or None when the episode is new."""
+    fp = fingerprint(script)
+    topic_key = _normalize(script.get("topic"))
+    for item in _read()["episodes"]:
+        if item.get("fingerprint") == fp:
+            return "matching episode fingerprint"
+        if topic_key and item.get("topic_key") == topic_key:
+            return "topic already covered: " + str(item.get("title") or item.get("topic_key"))
+    return None
+
+
+def assert_episode_unique(script):
+    reason = duplicate_reason(script)
+    if reason:
+        raise RuntimeError(
+            "Duplicate episode blocked (" + reason + "). "
+            "Choose a genuinely different physics topic."
+        )
+
+
 def claim_episode(task_id, script):
     fp = fingerprint(script)
     topic_key = _normalize(script.get("topic"))
+    assert_episode_unique(script)
     data = _read()
-    for episode in data["episodes"]:
-        same_fingerprint = episode.get("fingerprint") == fp
-        same_topic = bool(topic_key) and episode.get("topic_key") == topic_key
-        if same_fingerprint or same_topic:
-            raise RuntimeError(
-                "Duplicate episode blocked: fingerprint or topic already exists "
-                "in the durable repository ledger."
-            )
     data["episodes"].append({
         "fingerprint": fp,
         "topic_key": topic_key,
