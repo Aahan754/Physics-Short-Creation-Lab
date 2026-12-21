@@ -1,0 +1,45 @@
+# 3D Story Engine: Production Plan and 8/10 Review Gate
+
+## What changed
+
+The old Blender prototype was a hard-coded eight-second classroom scene. It was not a video engine. This branch introduces a reusable episode path:
+
+1. **Storyboard contract** — studio/blender/story.py validates story beats, acting, physical props, camera direction, narration links, and the hook/reveal/payoff arc. It allocates exact frame ranges.
+2. **Reusable cast** — episode_scene.py builds Milo and Nova from a consistent stickman design system. Characters keep the oversized rounded head, slim capsule limbs, simple face, signature hair, and recognizable clothes/accessories.
+3. **Procedural 3D set** — a dimensional classroom/lab set with foreground floor inlays, framed wall details, workbench, window, beveled props, contact shadows, warm key, cool fill, and rim light.
+4. **Story-driven performance** — actor actions/emotions drive head, arm, leg, and root animation. The physics prop is continuous across beats. Ball bounce beats include floor contacts, decreasing rebound peaks, and squash-and-stretch.
+5. **Camera direction** — each story beat controls shot size, camera move, and focus. Captions are placed in camera space so they remain legible through camera moves.
+6. **Post-production** — a neural narration track is generated, the vertical video is encoded to 1080×1920, and the workflow creates a contact sheet plus storyboard/QA metadata for human review.
+
+## Character lock
+
+See CHARACTER_BIBLE.md. Milo is the lead: teal hoodie, charcoal swept hair, orange accent, dark trousers, cream shoes. Nova is the skeptical friend: violet hair, mustard jacket, cyan accent. Both preserve the same graphic stickman proportions. No anime/human-body drift.
+
+## What this is not yet
+
+- It is not a physically simulated rigid-body solver. The first physics motions are deterministic authored curves designed to make the concept readable and repeatable.
+- It is not yet a complete Blender armature with production facial shape keys, hand posing, animation blending, or per-topic environment library.
+- The first 3D episode is a quality prototype, not an automatic replacement for the daily production renderer.
+- The selected neural voice is a test voice. It must be listened to and approved; passing audio-stream QA does not prove natural delivery.
+- A successful CI run proves the renderer executed, not that the film is entertaining or scientifically clear.
+
+## 8/10 acceptance rubric
+
+A rendered episode is not promoted to production unless a human review rates each category at least 8/10:
+
+| Category | What an 8/10 looks like |
+|---|---|
+| Character design | Recognizable original stickman silhouette; distinct costume/hair; readable face and consistent proportions |
+| Acting | Anticipation, clear gestures, expressive reactions, weight, follow-through, no robotic synchronized motion |
+| Story | Strong opening question, escalating physical events, delayed reveal, memorable payoff/loop |
+| Physics teaching | The object demonstrates cause → effect; comparison is fair; viewer with no physics background can explain what changed |
+| Cinematography | Purposeful wide/medium/close/macro shots, clean composition, motivated camera movement, continuity |
+| World/render | Detailed coherent environment, appealing materials, lighting, depth, contact shadows, no obvious geometry glitches |
+| Voice/edit | Natural-paced narration, clean sync, readable captions, intentional pauses and sound design |
+| Technical | Stable 1080×1920 export, 24 fps, clean audio, no clipping, missing frames, flicker, or broken transitions |
+
+Any category below 8 means revise the engine/episode and render again. Do not average away a serious failure in physics clarity, voice, or technical quality.
+
+## Safe rollout
+
+The Blender workflow remains manually triggered. The existing daily Pillow renderer and YouTube publishing gate are not switched over by this change. Publishing stays disabled until several full episodes are manually reviewed and approved.
