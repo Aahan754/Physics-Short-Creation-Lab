@@ -27,12 +27,30 @@ The agents are separate model calls coordinated through SQLite messages and arti
 
 Publishing remains disabled by default. Do not enable unattended public uploads until multiple complete runs have been manually reviewed.
 
-
 ## Story-first animation studio
 
 The renderer now compiles narration-linked story beats with explicit visual proof, stable actor roles, props, physics demonstrations, camera shot/move instructions, depth layers, parallax cues, and moving dissolves. See [docs/ANIMATION_STUDIO.md](docs/ANIMATION_STUDIO.md). The renderer remains a deterministic 2.5D Pillow engine—not full 3D—and requires manual visual review before publishing.
 
-
 ## Experimental 3D episode engine
 
 A separate Blender-based story renderer is under active development in studio/blender/. It includes an original stickman character bible, a validated beat-to-frame contract, procedural 3D sets/characters/props/camera moves, neural narration, a review contact sheet, and a real Blender runtime smoke test on pull requests. It is intentionally isolated from the daily production renderer until full videos are manually reviewed against the 8/10 quality rubric in studio/blender/ENGINE_DESIGN.md. Do not enable public publishing based on CI success alone.
+
+## Free Google Flow handoff
+
+Google Flow has no published public API, so this project does not use an API key or automate private browser endpoints. The optional free/manual bridge creates compact shot prompts, reuses master character references, estimates daily credits, and assembles clips downloaded from Flow.
+
+The default is Veo 3.1 Lite at 720p (currently 10 credits per generation for non-Ultra users; five shots fit the documented 50-credit free daily allowance). Optional Omni Flash 1.2 profiles trade resolution for credit efficiency. The generated credit plan assigns shots to daily batches and warns that live Flow prices must be checked before each generation.
+
+See [docs/FLOW_BRIDGE.md](docs/FLOW_BRIDGE.md). Start with:
+
+    python -m studio.flow_bridge prepare output/episode.json --out output/flow-job
+
+For the lowest-credit 360p option:
+
+    python -m studio.flow_bridge prepare output/episode.json --out output/flow-job --profile omni_flash_1_2_360p
+
+After manually generating and downloading clips into output/flow-job/clips/, assemble:
+
+    python -m studio.flow_bridge assemble --job output/flow-job --audio output/voice.mp3
+
+This does not publish videos; human review and existing publishing gates remain required.
