@@ -137,6 +137,17 @@ class ProductionContractTests(unittest.TestCase):
     def test_non_object_root_fails_cleanly(self):
         self.assertTrue(validate_episode([]))
 
+
+    def test_malformed_shot_beat_reference_fails_cleanly(self):
+        data = package_fixture()
+        data["shots"][0]["beat_id"] = []
+        self.assertTrue(validate_episode(data))
+
+    def test_malformed_beat_shot_references_fail_cleanly(self):
+        data = package_fixture()
+        data["editorial"]["beats"][0]["shot_ids"] = None
+        self.assertTrue(validate_episode(data))
+
     def test_stage_transition_is_explicit(self):
         validate_transition("storyboard", "animatic")
         with self.assertRaises(ValueError):
