@@ -28,9 +28,9 @@ def retrieve_with_repair(task,research):
   except RuntimeError as exc:
    failures.append(str(exc))
    if attempt == 2:
-    raise RuntimeError("Source verification failed after two URL-repair attempts. "+str(failures[-1])) from exc
+    raise RuntimeError("Source verification failed after three bounded retrieval attempts. "+str(failures[-1])) from exc
    repair,_=agent(task,"researcher_source_repair",
-    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from NASA, OpenStax, NIST, CERN, APS, AIP, Britannica, LibreTexts, BCcampus Pressbooks, University of Zurich (uzh.ch), or reputable .edu university domains. Do not invent URLs. Each URL must be a direct article/chapter page, not a homepage, subject index, PDF, or search page. Avoid every failed URL exactly. Never repeat a failed URL. Prefer stable textbook/course pages with readable HTML. For total internal reflection, use these known direct pages when relevant: https://openstax.org/books/college-physics-2e/pages/25-4-total-internal-reflection and https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_III_-_Optics_and_Modern_Physics_(OpenStax)/01%3A_The_Nature_of_Light/1.05%3A_Total_Internal_Reflection. A third option is https://www.hyperphysics.phy-astr.gsu.edu/hbase/phyopt/totint.html. For quantum tunneling, use these known direct pages when relevant: https://openstax.org/books/university-physics-volume-3/pages/7-6-the-quantum-tunneling-of-particles-through-potential-barriers and https://www.physik.uzh.ch/en/Quantum25/Exhibition/Exhibition/tunneling.html. No summaries or unsupported claims.",
+    "Return JSON only with source_urls (array). Find 3-5 exact, current HTTPS article URLs from NASA, OpenStax, NIST, CERN, APS, AIP, Britannica, LibreTexts, BCcampus Pressbooks, University of Zurich (uzh.ch), or reputable .edu university domains. Do not invent URLs. Each URL must be a direct article/chapter page, not a homepage, subject index, PDF, or search page. Avoid every failed URL exactly. Never repeat a failed URL. Prefer stable textbook/course pages with readable HTML. For total internal reflection, use these known direct pages when relevant: https://openstax.org/books/college-physics-2e/pages/25-4-total-internal-reflection and https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_III_-_Optics_and_Modern_Physics_(OpenStax)/01%3A_The_Nature_of_Light/1.05%3A_Total_Internal_Reflection. A third option is https://www.hyperphysics.phy-astr.gsu.edu/hbase/phyopt/totint.html. For the photoelectric effect, use https://openstax.org/books/college-physics/pages/29-2-the-photoelectric-effect and https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_III_-_Optics_and_Modern_Physics_(OpenStax)/06%3A_Photons_and_Matter_Waves/6.03%3A_Photoelectric_Effect. For quantum tunneling, use these known direct pages when relevant: https://openstax.org/books/university-physics-volume-3/pages/7-6-the-quantum-tunneling-of-particles-through-potential-barriers and https://www.physik.uzh.ch/en/Quantum25/Exhibition/Exhibition/tunneling.html. No summaries or unsupported claims.",
     "The physics topic is: "+str(research.get("topic",""))+
     ". Keep the topic unchanged. These URLs failed live retrieval: "+json.dumps(urls)+
     ". Retrieval errors: "+str(exc)+
@@ -43,9 +43,11 @@ def retrieve_with_repair(task,research):
    topic=str(research.get("topic","")).lower()
    fallbacks=[]
    if "photoelectric" in topic:
+    # Independently hosted textbook chapters; both URLs were checked against
+    # live indexed content and cover the same effect without relying on the LLM.
     fallbacks=[
-     "https://openstax.org/books/university-physics-volume-3/pages/6-2-photoelectric-effect",
-     "https://hyperphysics.phy-astr.gsu.edu/hbase/mod1.html",
+     "https://openstax.org/books/college-physics/pages/29-2-the-photoelectric-effect",
+     "https://phys.libretexts.org/Bookshelves/University_Physics/University_Physics_(OpenStax)/University_Physics_III_-_Optics_and_Modern_Physics_(OpenStax)/06%3A_Photons_and_Matter_Waves/6.03%3A_Photoelectric_Effect",
     ]
    # Never re-add URLs that already failed: doing so wastes retries and can exhaust the gate.
    urls=list(dict.fromkeys(clean_replacements+fallbacks))[:5]
