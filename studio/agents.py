@@ -14,7 +14,7 @@ def as_json(raw):
 
 def agent(task,name,system,prompt,exclude=None):
  if name in {"writer", "writer_fact_repair"}:
-  system += "\\n\\n" + SHORTS_CREATIVE_DIRECTION
+  system += "\n\n" + SHORTS_CREATIVE_DIRECTION
  raw,provider=generate(system,prompt,exclude)
  message(task,name,"shared_queue","agent_output",{"provider":provider,"text":raw[:10000]})
  return as_json(raw),provider
