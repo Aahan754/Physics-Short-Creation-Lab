@@ -24,7 +24,7 @@ jobs:
       - name: Build deterministic render manifest
         run: |
           mkdir -p output
-          python3 -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile "${ inputs.profile }}" --output output/render-plan.json
+          python3 -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile "${{ inputs.profile }}" --output output/render-plan.json
           python3 -m json.tool output/render-plan.json > /dev/null
       - name: Render canonical shot tasks in Blender
         shell: bash
@@ -56,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: canonical-shot-render-${ inputs.profile }}
+          name: canonical-shot-render-${{ inputs.profile }}
           if-no-files-found: warn
           retention-days: 14
           path: |
