@@ -8,6 +8,7 @@ import json
 import math
 import os
 import sys
+import time
 
 import bpy
 from mathutils import Vector
@@ -26,6 +27,8 @@ def args_from_cli():
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--samples", type=int, default=8,
                         help="Eevee temporal samples; 8 is the fast cloud-render preset")
+    parser.add_argument("--resume", action="store_true",
+                        help="Skip existing non-empty frame images")
     return parser.parse_args(raw)
 
 
@@ -512,7 +515,43 @@ def set_up_scene(config, frames_dir):
     return scene, camera, hero, nova, m
 
 
-def render_episode(payload, config, frames_dir):
+def render_frame_sequence(scene, frames_dir, resume=False, progress_interval=12):
+    """Render frames individually and report throughput plus estimated time remaining."""
+    os.makedirs(frames_dir, exist_ok=True)
+    total = scene.frame_end - scene.frame_start + 1
+    started = time.monotonic()
+    rendered = skipped = 0
+    width, height = scene.render.resolution_x, scene.render.resolution_y
+    print(f"RENDER_START frames={total} size={width}x{height}", flush=True)
+    for frame in range(scene.frame_start, scene.frame_end + 1):
+        path = os.path.join(frames_dir, f"frame_{frame:04d}.png")
+        if resume and os.path.isfile(path) and os.path.getsize(path) > 24:
+            with open(path, "rb") as image_file:
+                valid = image_file.read(8) == bytes((137, 80, 78, 71, 13, 10, 26, 10))
+            if valid:
+                skipped += 1
+            else:
+                os.remove(path)
+        else:
+            if os.path.exists(path):
+                os.remove(path)
+        if not (resume and os.path.isfile(path) and os.path.getsize(path) > 24):
+            scene.frame_set(frame)
+            scene.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            if not os.path.isfile(path) or os.path.getsize(path) <= 24:
+                raise RuntimeError(f"Frame {frame} was not written correctly: {path}")
+            rendered += 1
+        completed = rendered + skipped
+        if completed == total or completed % max(1, progress_interval) == 0:
+            elapsed = max(0.001, time.monotonic() - started)
+            rate = rendered / elapsed
+            eta = (total - completed) / rate if rate > 0 else float("inf")
+            print(f"RENDER_PROGRESS frame={frame}/{scene.frame_end} complete={completed}/{total} rendered={rendered} skipped={skipped} elapsed_s={elapsed:.1f} render_fps={rate:.2f} eta_s={eta:.1f}", flush=True)
+    print(f"RENDER_DONE rendered={rendered} skipped={skipped} total={total} elapsed_s={time.monotonic()-started:.1f}", flush=True)
+
+
+def render_episode(payload, config, frames_dir, resume=False):
     os.makedirs(frames_dir, exist_ok=True)
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
     # Continuous prop slots preserve screen-space and causal continuity.
@@ -575,7 +614,7 @@ def render_episode(payload, config, frames_dir):
             except (AttributeError, TypeError):
                 pass
     scene.frame_set(1)
-    bpy.ops.render.render(animation=True)
+    render_frame_sequence(scene, frames_dir, resume=resume)
 
 
 def main():
@@ -591,7 +630,7 @@ def main():
         json.dump(config, handle, indent=2)
     with open("output/narration.txt", "w", encoding="utf-8") as handle:
         handle.write(config["narration"].strip() + "\n")
-    render_episode(payload, config, cli.frames_dir)
+    render_episode(payload, config, cli.frames_dir, resume=cli.resume)
 
 
 if __name__ == "__main__":
