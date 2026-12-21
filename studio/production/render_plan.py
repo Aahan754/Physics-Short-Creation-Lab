@@ -123,7 +123,8 @@ def validate_render_plan(plan: dict[str, Any]) -> list[str]:
         if shot.get("filename_pattern") != "frame_{frame:06d}.png":
             errors.append(f"shots[{index}] has an unsupported frame filename pattern")
         refs = shot.get("asset_refs")
-        if (not isinstance(refs, list) or not refs or\n                any(not isinstance(ref, str) for ref in refs) or refs != sorted(set(refs))):
+        if (not isinstance(refs, list) or not refs or
+                any(not isinstance(ref, str) for ref in refs) or refs != sorted(set(refs))):
             errors.append(f"shots[{index}] asset_refs must be a non-empty sorted unique list")
     if isinstance(plan["total_frames"], int) and expected_start != plan["total_frames"] + 1:
         errors.append("Shot tasks do not cover total_frames exactly")
