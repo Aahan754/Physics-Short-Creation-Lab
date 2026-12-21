@@ -247,25 +247,41 @@ def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     im = background(kind, phase, seed + scene_index * 17)
     d = ImageDraw.Draw(im, "RGBA")
     # Camera movement: a gentle push-in and lateral drift, with per-scene reframing.
-    zoom = 1.0 + 0.055 * smooth(phase)
-    drift = math.sin(phase * math.pi) * 22
-    floor = 930
+    zoom = 1.0 + 0.14 * smooth(phase)
+    drift = math.sin(phase * math.pi * 2) * 58
+    camera_bob = math.sin(phase * math.tau * 1.5) * (12 if action in ('run', 'jump', 'fall') else 4)
+    floor = 930 + int(camera_bob)
     # Draw animated set dressing and one or two acting characters.
     visual = " ".join(str(scene.get(k, "")) for k in ("visual","action")).lower()
     prop_kind = next((k for k in ("rocket","magnet","electric","force","ball","bounce","collision","planet","orbit","gravity") if k in visual), "object")
-    px = 500 + int(20 * math.sin(phase * math.tau))
-    prop(d, prop_kind, px, 680, phase, accent)
+    px = 500 + int(95 * math.sin(phase * math.tau))
+    py = 680 + int(42 * math.sin(phase * math.tau * 2))
+    if action == 'push':
+        px = 500 - int(115 * smooth(phase))
+    elif action == 'fall':
+        py += int(110 * smooth(phase))
+    elif action == 'jump':
+        py -= int(150 * math.sin(math.pi * phase))
+    prop(d, prop_kind, px, py, phase, accent)
     emotion = "surprised" if action in ("fall","jump") else "happy" if action == "run" else "curious"
-    cx = 245 + drift if action != "run" else 205 + 100 * smooth(phase)
-    character(d, cx, floor, phase, action, (239, 113, 86), 1.0, emotion)
-    if any(w in visual for w in ("two", "friend", "collision", "meet", "together", "both")):
-        character(d, 565-drift, floor, 1-phase, "point", (92, 177, 218), 0.78, "surprised")
+    cx = 245 + drift if action != 'run' else 145 + 300 * smooth(phase)
+    palette = [(239,113,86),(92,177,218),(194,155,232),(238,185,78)]
+    character(d, cx, floor, phase, action, palette[scene_index % len(palette)], 1.0, emotion)
+    # Give every other beat a visible supporting character to create interaction.
+    if scene_index % 2 == 1 or any(w in visual for w in ('two','friend','collision','meet','together','both','they')):
+        second_action = 'fall' if action == 'fall' else 'jump' if action == 'jump' else 'point'
+        character(d, 565-drift, floor, 1-phase, second_action, palette[(scene_index+1) % len(palette)], 0.76, 'surprised' if action in ('fall','jump') else 'happy')
     # Motion streaks and force/trajectory graphics are animated with the action.
-    if action in ("run","fall","jump"):
-        for j in range(3):
-            yy = 610 + j*34
-            x0 = int(70 + (1-phase)*100)
-            d.line((x0, yy, x0+70, yy), fill=(*accent, 145), width=5)
+    if action in ('run','fall','jump','push'):
+        for j in range(6):
+            yy = 570 + j*34
+            x0 = int(35 + ((j*47 + phase*230) % 180))
+            d.line((x0, yy, x0+95, yy), fill=(*accent, 155), width=5)
+    # A scene-specific impact flash makes the physical event read clearly.
+    if action in ('push','fall','jump') and 0.35 < phase < 0.72:
+        fx, fy = int(px), int(py)
+        for radius in (34, 58, 82):
+            d.arc((fx-radius,fy-radius,fx+radius,fy+radius), 195, 345, fill=(*accent,180), width=5)
     if any(w in visual for w in ("gravity","orbit","force","velocity","speed","acceleration")):
         ax, ay = 505, 470
         d.line((ax,ay,ax+int(85*math.cos(phase*math.tau)),ay+int(85*math.sin(phase*math.tau))), fill=(*accent,235), width=8)
