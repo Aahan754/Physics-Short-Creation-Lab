@@ -4,6 +4,7 @@ The engine uses original vector-like characters and generated environments. It i
 deterministic, works offline in GitHub Actions, and needs no paid rendering API.
 """
 import math
+import json
 import os
 import random
 import textwrap
@@ -503,3 +504,21 @@ def render_story_frames(script, folder, seconds, fps):
                 im = Image.blend(previous, im, alpha)
             im.save(os.path.join(folder, f"{frame:06d}.jpg"), quality=91, optimize=True)
             previous = im
+    # Keep a human-reviewable plan and storyboard contact sheet beside the MP4 artifact.
+    output_dir = os.path.dirname(folder) or folder
+    with open(os.path.join(output_dir, "storyboard.json"), "w", encoding="utf-8") as handle:
+        json.dump(plan, handle, indent=2)
+    thumbs = []
+    for scene in scenes:
+        sample = min(total_frames-1, scene["start_frame"] + max(0, (scene["end_frame"]-scene["start_frame"])//2))
+        path = os.path.join(folder, f"{sample:06d}.jpg")
+        with Image.open(path) as frame_image:
+            thumb = frame_image.convert("RGB")
+            thumb.thumbnail((216, 384), Image.Resampling.LANCZOS)
+            thumbs.append(thumb.copy())
+    columns = 3
+    rows = max(1, math.ceil(len(thumbs)/columns))
+    sheet = Image.new("RGB", (columns*216, rows*384), (18, 24, 34))
+    for i, thumb in enumerate(thumbs):
+        sheet.paste(thumb, ((i%columns)*216, (i//columns)*384))
+    sheet.save(os.path.join(output_dir, "contact-sheet.jpg"), quality=90, optimize=True)
