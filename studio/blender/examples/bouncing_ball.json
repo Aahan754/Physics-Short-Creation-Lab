@@ -3,7 +3,7 @@
   "narration": "Milo drops a ball. It hits the floor… and springs back up. But look closely. Each bounce is smaller. Did gravity get weaker? Nope. Watch what happens at the moment of impact. The ball squashes against the floor, then springs back. But it doesn't get all its energy back. Some spreads into sound, heat, and the floor itself. That is why the next bounce is lower. The ball isn't forgetting how to bounce. It's sharing energy with everything it touches.",
   "scenes": [
     {
-      "story_purpose": "hook", "seconds": 3,
+      "story_purpose": "hook", "seconds": 5,
       "narration_line": "Milo drops a ball. It hits the floor… and springs back up.",
       "visual_proof": "A bright orange ball falls from above Milo's shoulder, compresses on the floor, and rebounds while Milo recoils.",
       "physics_visual": "collision",
@@ -12,7 +12,7 @@
       "camera": {"shot":"wide","move":"crane","focus":"ball"}
     },
     {
-      "story_purpose": "setup", "seconds": 3,
+      "story_purpose": "setup", "seconds": 5,
       "narration_line": "But look closely. Each bounce is smaller. Did gravity get weaker?",
       "visual_proof": "The same ball makes three visible rebounds, each peak lower than the one before; Milo tracks the shrinking arcs with his eyes.",
       "physics_visual": "gravity",
@@ -21,7 +21,7 @@
       "camera": {"shot":"medium","move":"track","focus":"ball"}
     },
     {
-      "story_purpose": "experiment", "seconds": 4,
+      "story_purpose": "experiment", "seconds": 6,
       "narration_line": "Nope. Watch what happens at the moment of impact.",
       "visual_proof": "A close-up shows the ball flattening slightly where it touches the floor; a subtle impact ring spreads outward.",
       "physics_visual": "collision",
@@ -30,7 +30,7 @@
       "camera": {"shot":"macro","move":"push_in","focus":"impact"}
     },
     {
-      "story_purpose": "reveal", "seconds": 4,
+      "story_purpose": "reveal", "seconds": 7,
       "narration_line": "The ball squashes against the floor, then springs back. But it doesn't get all its energy back.",
       "visual_proof": "The ball visibly compresses and expands; a smaller rebound follows, while sound-wave rings and a faint warm glow leave the contact point.",
       "physics_visual": "energy",
@@ -39,7 +39,7 @@
       "camera": {"shot":"close","move":"orbit","focus":"ball"}
     },
     {
-      "story_purpose": "payoff", "seconds": 3,
+      "story_purpose": "payoff", "seconds": 7,
       "narration_line": "Some spreads into sound, heat, and the floor itself. That is why the next bounce is lower.",
       "visual_proof": "Three successive bounce arcs visibly shrink beside Milo; tiny sound rings and warm particles fade at each impact.",
       "physics_visual": "energy",
@@ -48,7 +48,7 @@
       "camera": {"shot":"wide","move":"pull_out","focus":"full_demo"}
     },
     {
-      "story_purpose": "loop", "seconds": 2,
+      "story_purpose": "loop", "seconds": 4,
       "narration_line": "The ball isn't forgetting how to bounce. It's sharing energy with everything it touches.",
       "visual_proof": "Milo catches the now-gently-rolling ball and glances back to the opening drop position, creating a visual loop.",
       "physics_visual": "energy",
