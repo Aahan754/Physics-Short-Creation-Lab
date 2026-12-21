@@ -7,6 +7,13 @@
       "task_id": "physics-5dbd43e21d",
       "title": "Quantum Tunneling",
       "status": "qa_passed"
+    },
+    {
+      "fingerprint": "628b954b339f060d4a9a626fd20ac7e2bafadf69c7f65e47699cc481dcd550f6",
+      "topic_key": "total internal reflection",
+      "task_id": "physics-a0a9dadea8",
+      "title": "The Light Trap",
+      "status": "qa_passed"
     }
   ]
 }
