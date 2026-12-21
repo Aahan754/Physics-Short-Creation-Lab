@@ -455,6 +455,11 @@ def main():
     with open(cli.story, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
     config = compile_episode(payload, fps=cli.fps)
+    os.makedirs("output", exist_ok=True)
+    with open("output/storyboard.json", "w", encoding="utf-8") as handle:
+        json.dump(config, handle, indent=2)
+    with open("output/narration.txt", "w", encoding="utf-8") as handle:
+        handle.write(config["narration"].strip() + "\\n")
     render_episode(payload, config, cli.frames_dir)
 
 
