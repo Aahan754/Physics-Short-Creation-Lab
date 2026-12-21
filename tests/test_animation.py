@@ -26,3 +26,10 @@ def test_story_renderer_writes_vertical_animated_frames(tmp_path):
         assert first.size == (720, 1280)
     with Image.open(tmp_path / frames[-1]) as last:
         assert last.size == (720, 1280)
+
+
+def test_physics_visual_kind_selects_teaching_diagram():
+    from studio.animation import physics_visual_kind
+    assert physics_visual_kind({"physics_visual": "air_resistance"}) == "air_resistance"
+    assert physics_visual_kind({"visual": "A light ray refracts in glass"}) == "refraction"
+    assert physics_visual_kind({"visual": "A ball falls under gravity"}) == "gravity"
