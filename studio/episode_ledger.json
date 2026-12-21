@@ -14,6 +14,13 @@
       "task_id": "physics-a0a9dadea8",
       "title": "The Light Trap",
       "status": "qa_passed"
+    },
+    {
+      "fingerprint": "4e2cb02b07c9128e09f6ff4769fa72f302e7308d56f3b1893e2258e0ee5a7fe9",
+      "topic_key": "photoelectric effect",
+      "task_id": "physics-369f85cc3b",
+      "title": "The Light Bullet Mystery",
+      "status": "qa_passed"
     }
   ]
 }
