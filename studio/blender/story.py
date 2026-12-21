@@ -45,10 +45,10 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
             raise ValueError(f"Scene {index + 1} has invalid camera direction")
         actors = raw.get("actors", [])
         props = raw.get("props", [])
-        if not isinstance(actors, list) or not 1 <= len(actors) <= 4:
-            raise ValueError(f"Scene {index + 1} needs 1-4 actors")
-        if not isinstance(props, list) or not 1 <= len(props) <= 4:
-            raise ValueError(f"Scene {index + 1} needs 1-4 physical props")
+        if not isinstance(actors, list) or not 1 <= len(actors) <= 2:
+            raise ValueError(f"Scene {index + 1} needs 1-2 supported character roles")
+        if not isinstance(props, list) or not 1 <= len(props) <= 2:
+            raise ValueError(f"Scene {index + 1} needs 1-2 physical props")
         for actor in actors:
             if not isinstance(actor, dict) or actor.get("action", "react") not in ACTIONS:
                 raise ValueError(f"Scene {index + 1} has an unsupported actor action")
@@ -67,6 +67,12 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
         beat["camera"] = {**camera, "shot": shot, "move": move}
         beat["actors"] = actors
         beat["props"] = props
+        for actor in beat["actors"]:
+            actor["x"] = max(0.08, min(0.92, float(actor.get("x", 0.3))))
+            actor["scale"] = max(0.55, min(1.25, float(actor.get("scale", 1.0))))
+        for prop in beat["props"]:
+            prop["x"] = max(0.08, min(0.92, float(prop.get("x", 0.65))))
+            prop["y"] = max(0.15, min(0.85, float(prop.get("y", 0.5))))
         clean.append(beat)
         total_seconds += duration
 
@@ -77,12 +83,14 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
 
     total_frames = max(1, round(total_seconds * fps))
     cursor = 1
+    elapsed = 0.0
     for index, beat in enumerate(clean):
         start = cursor
-        end = total_frames + 1 if index == len(clean) - 1 else start + max(1, round(beat["seconds"] * fps))
+        elapsed += beat["seconds"]
+        end = total_frames + 1 if index == len(clean) - 1 else 1 + round(elapsed * fps)
         beat["start_frame"] = start
-        beat["end_frame"] = end
-        cursor = end
+        beat["end_frame"] = max(start + 1, end)
+        cursor = beat["end_frame"]
     clean[-1]["end_frame"] = total_frames + 1
     return {
         "title": str(payload.get("title", "THE PHYSICS FILES")),
