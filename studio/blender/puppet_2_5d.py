@@ -64,11 +64,11 @@ def build_character(role,x,materials,variant="milo"):
         if side==1: _ellipsoid(bpy,f"{role} | wrist accent",(0,-0.01,-0.46),(0.078,0.07,0.035),accent,elbow,20)
         arms.append((shoulder,elbow,side,hand))
         hip=_pivot(bpy,f"{role} | hip {side}",(side*0.15,0,1.08),root)
-        _capsule(bpy,f"{role} | upper leg {side}",hip,0.76,0.058,materials["pants"])
-        _ellipsoid(bpy,f"{role} | knee {side}",(0,0,-0.76),(0.064,0.06,0.064),materials["pants"],hip)
+        _capsule(bpy,f"{role} | upper leg {side}",hip,0.56,0.058,materials["pants"])
+        _ellipsoid(bpy,f"{role} | knee {side}",(0,0,-0.56),(0.064,0.06,0.064),materials["pants"],hip)
         knee=_pivot(bpy,f"{role} | knee control {side}",(0,0,-0.76),hip)
-        _capsule(bpy,f"{role} | lower leg {side}",knee,0.56,0.05,materials["pants"])
-        shoe=_ellipsoid(bpy,f"{role} | shoe {side}",(0.02,-0.045,-0.57),(0.18,0.12,0.075),materials["cream"],knee)
+        _capsule(bpy,f"{role} | lower leg {side}",knee,0.38,0.05,materials["pants"])
+        shoe=_ellipsoid(bpy,f"{role} | shoe {side}",(0.02,-0.045,-0.38),(0.18,0.12,0.075),materials["cream"],knee)
         legs.append((hip,knee,side,shoe))
     objects=[obj for obj in bpy.data.objects if obj not in before]
     return {"style":"2.5d","root":root,"torso":torso,"head":head,"eyes":eyes,"mouth":mouth,
