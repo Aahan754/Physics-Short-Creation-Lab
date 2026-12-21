@@ -298,6 +298,11 @@ def draw_world_details(draw, kind, phase, seed):
             draw.ellipse((x-r,y-r,x+r,y+r),fill=(255,int(210*glow),int(130*glow),220))
         draw.ellipse((485+shift_far,180,830+shift_far,525),fill=(72,111,163,255),outline=(195,220,247,255),width=7)
         draw.ellipse((530+shift_far,220,780+shift_far,470),fill=(107,143,182,255))
+        draw.polygon([(0,900),(140,850),(300,885),(470,835),(720,900),(720,1280),(0,1280)],fill=(78,91,112,255))
+        for i in range(9):
+            x=(i*91+shift_near)%760
+            y=930+(i%3)*62
+            draw.ellipse((x,y,x+22,y+7),fill=(42,53,69,230))
     # Foreground silhouettes move faster than the distant world (parallax cue).
     for i in range(4):
         x=(i*210-80+shift_near)%820-50
@@ -440,6 +445,8 @@ def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     for actor in scene["actors"]:
         x = int(actor["x"]*W + pan*(0.5 if actor["x"] < .5 else 0.72))
         action = actor["action"]
+        action = {"throw":"push", "catch":"point", "brace":"push", "pull":"push",
+                  "demonstrate":"point"}.get(action, action)
         if action == "react": action = "point" if actor["emotion"] in ("surprised","worried","afraid") else "think"
         character(d, x, floor, phase, action, tuple(actor["color"]), actor["scale"], actor["emotion"])
     # Story atmosphere: particles, practical set activity, and action accents—not arbitrary wiggle.
@@ -464,11 +471,18 @@ def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     d.text((W-110,50),f"{scene_index+1:02d}/{total_scenes:02d}",font=font(17,True),fill=accent)
     draw_caption(d, scene.get("caption") or title, scene_index, total_scenes, phase)
     if abs(zoom-1.0)>0.001 or abs(pan)>1:
-        nw,nh=max(W,int(W*zoom)),max(H,int(H*zoom))
-        im=im.resize((nw,nh),Image.Resampling.LANCZOS)
-        left=max(0,min(nw-W,(nw-W)//2+int(pan*zoom*.35)))
-        topcrop=max(0,min(nh-H,(nh-H)//2+int(math.sin(phase*math.pi)*18)))
-        im=im.crop((left,topcrop,left+W,topcrop+H))
+        nw,nh=max(1,int(W*zoom)),max(1,int(H*zoom))
+        scaled=im.resize((nw,nh),Image.Resampling.LANCZOS)
+        if zoom >= 1.0:
+            left=max(0,min(nw-W,(nw-W)//2+int(pan*zoom*.35)))
+            topcrop=max(0,min(nh-H,(nh-H)//2+int(math.sin(phase*math.pi)*18)))
+            im=scaled.crop((left,topcrop,left+W,topcrop+H))
+        else:
+            canvas=Image.new("RGB",(W,H),top)
+            px=(W-nw)//2+int(pan*.25)
+            py=(H-nh)//2
+            canvas.paste(scaled,(px,py))
+            im=canvas
     return im
 
 def render_story_frames(script, folder, seconds, fps):
