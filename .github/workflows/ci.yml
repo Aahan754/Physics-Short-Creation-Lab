@@ -24,6 +24,12 @@ jobs:
         run: python -m compileall -q studio tests
       - name: Run unit tests
         run: python -m pytest -q
+      - name: Preflight canonical episode and build render manifest
+        run: |
+          mkdir -p output
+          python -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json \\
+            --profile preview --output output/bouncing-ball-render-plan.json
+          python -m json.tool output/bouncing-ball-render-plan.json > /dev/null
 
 
   blender-smoke:
