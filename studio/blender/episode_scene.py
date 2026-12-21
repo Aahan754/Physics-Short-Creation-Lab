@@ -164,7 +164,7 @@ def build_character(role, x, m, variant="milo"):
     hairmat = m["nova_hair"] if is_nova else m["hair"]
     skin = m["skin"]
     # Body remains intentionally narrow: no realistic human anatomy.
-    torso = uv_sphere(f"{role} | hoodie body", (0, 0, 1.55), (0.34, 0.24, 0.62), jacket)
+    torso = uv_sphere(f"{role} | narrow stickman torso", (0, 0, 1.55), (0.235, 0.19, 0.49), jacket)
     torso.parent = root
     head = uv_sphere(f"{role} | oversized head", (0, 0, 2.58), (0.61, 0.53, 0.62), skin)
     head.parent = root
@@ -196,25 +196,31 @@ def build_character(role, x, m, variant="milo"):
     arms, legs = [], []
     for side in (-1, 1):
         shoulder = empty(f"{role} | shoulder control", (side * 0.31, 0, 2.02), root)
-        local_cylinder(f"{role} | upper arm", shoulder, -0.30, 0.62, 0.075, skin)
-        elbow = uv_sphere(f"{role} | elbow", (0, 0, -0.62), (0.09, 0.09, 0.09), skin)
+        local_cylinder(f"{role} | upper arm", shoulder, -0.30, 0.62, 0.052, skin)
+        elbow = uv_sphere(f"{role} | elbow", (0, 0, -0.62), (0.065, 0.065, 0.065), skin)
         elbow.parent = shoulder
         elbow.location = (0, 0, -0.62)
-        forearm = local_cylinder(f"{role} | forearm", shoulder, -0.92, 0.58, 0.064, skin)
-        wrist = uv_sphere(f"{role} | hand", (0, -0.02, -1.23), (0.11, 0.10, 0.12), skin)
-        wrist.parent = shoulder
-        wrist.location = (0, -0.02, -1.23)
+        elbow_control = empty(f"{role} | elbow control", (0, 0, -0.62), shoulder)
+        local_cylinder(f"{role} | forearm", elbow_control, -0.30, 0.60, 0.047, skin)
+        wrist = uv_sphere(f"{role} | hand", (0, -0.02, -0.60), (0.085, 0.08, 0.09), skin)
+        wrist.parent = elbow_control
+        wrist.location = (0, -0.02, -0.60)
         if side == 1:
-            band = uv_sphere(f"{role} | signature wrist band", (0, -0.02, -1.05), (0.09, 0.075, 0.055), m["orange"] if not is_nova else m["cyan"], 20)
-            band.parent = shoulder
-            band.location = (0, -0.02, -1.05)
-        arms.append((shoulder, side))
+            band = uv_sphere(f"{role} | signature wrist band", (0, -0.02, -0.48), (0.075, 0.065, 0.045), m["orange"] if not is_nova else m["cyan"], 20)
+            band.parent = elbow_control
+            band.location = (0, -0.02, -0.48)
+        arms.append((shoulder, elbow_control, side))
         hip = empty(f"{role} | hip control", (side * 0.15, 0, 1.08), root)
-        local_cylinder(f"{role} | trouser leg", hip, -0.42, 0.86, 0.085, m["pants"])
-        shoe = uv_sphere(f"{role} | sneaker", (0, -0.08, -0.87), (0.22, 0.14, 0.11), m["cream"])
-        shoe.parent = hip
-        shoe.location = (0, -0.08, -0.87)
-        legs.append((hip, side))
+        local_cylinder(f"{role} | upper leg", hip, -0.40, 0.78, 0.060, m["pants"])
+        knee = uv_sphere(f"{role} | knee", (0, 0, -0.79), (0.068, 0.068, 0.068), m["pants"], 20)
+        knee.parent = hip
+        knee.location = (0, 0, -0.79)
+        knee_control = empty(f"{role} | knee control", (0, 0, -0.79), hip)
+        local_cylinder(f"{role} | lower leg", knee_control, -0.30, 0.58, 0.052, m["pants"])
+        shoe = uv_sphere(f"{role} | sneaker", (0, -0.08, -0.59), (0.18, 0.11, 0.085), m["cream"])
+        shoe.parent = knee_control
+        shoe.location = (0, -0.08, -0.59)
+        legs.append((hip, knee_control, side))
     created = [obj for obj in bpy.data.objects if obj not in before]
     return {"root": root, "torso": torso, "head": head, "eyes": eyes,
             "mouth": mouth, "brows": brows, "arms": arms, "legs": legs,
@@ -254,7 +260,7 @@ def animate_character(rig, beat, start, end, index):
 
     # A small torso compression/release gives actions weight without changing
     # the deliberately simple stickman silhouette.
-    torso_base = (0.34, 0.24, 0.62)
+    torso_base = (0.235, 0.19, 0.49)
     key(torso, start, scale=torso_base)
     key(torso, anticipation, scale=(0.35, 0.245, 0.59))
     key(torso, action_frame, scale=(0.337, 0.238, 0.635))
@@ -269,9 +275,9 @@ def animate_character(rig, beat, start, end, index):
         head.rotation_euler = (angle, 0, 0)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-    for pivot, side in rig["arms"]:
-        # Arm rods point down in local space: Y rotation lifts them outward,
-        # while negative X rotation reaches forward toward the experiment.
+    for pivot, elbow_control, side in rig["arms"]:
+        # Two-segment arms: shoulder establishes the gesture, elbow adds a
+        # readable bend so pointing, catching and bracing are not rigid sticks.
         gesture = {
             "point": 1.05 if side == 1 else 0.08,
             "demonstrate": 0.85 if side == 1 else 0.18,
@@ -293,12 +299,24 @@ def animate_character(rig, beat, start, end, index):
         key(pivot, action_frame, rotation=action_rot)
         key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
         key(pivot, end, rotation=(0, 0, 0))
-    for pivot, side in rig["legs"]:
+        elbow_bend = 0.0 if action in ("throw", "push") else (0.72 if action in ("catch", "brace", "react", "think") else 0.34)
+        key(elbow_control, start, rotation=(0, 0, 0))
+        key(elbow_control, anticipation, rotation=(elbow_bend*0.25, 0, 0))
+        key(elbow_control, action_frame, rotation=(elbow_bend, 0, 0))
+        key(elbow_control, recovery, rotation=(elbow_bend*0.45, 0, 0))
+        key(elbow_control, end, rotation=(0, 0, 0))
+    for pivot, knee_control, side in rig["legs"]:
         swing = 0.42 if action in ("walk", "run", "jump", "stumble") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
         key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
         key(pivot, action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
+        knee_bend = 0.82 if action in ("jump", "fall", "stumble", "catch") else (0.34 if action in ("walk", "run") else 0.06)
+        key(knee_control, start, rotation=(0, 0, 0))
+        key(knee_control, anticipation, rotation=(knee_bend*0.35, 0, 0))
+        key(knee_control, action_frame, rotation=(knee_bend, 0, 0))
+        key(knee_control, recovery, rotation=(knee_bend*0.25, 0, 0))
+        key(knee_control, end, rotation=(0, 0, 0))
 
     # A quick, deterministic blink adds life during held beats; skip high-alert
     # expressions so surprise and fear remain visually sustained.
@@ -470,12 +488,12 @@ def add_caption(camera, caption, start, end, m, index):
     text = bpy.data.curves.new(f"Beat {index+1} caption", "FONT")
     text.body = str(caption or "").upper()[:64]
     text.align_x = "CENTER"
-    text.size = 0.34
-    text.extrude = 0.002
+    text.size = 0.20
+    text.extrude = 0.001
     obj = bpy.data.objects.new(f"Caption | beat {index+1}", text)
     bpy.context.collection.objects.link(obj)
     obj.parent = camera
-    obj.location = (0, -3.25, -8.0)
+    obj.location = (0, -3.05, -8.0)
     text.materials.append(m["cream"])
     # Pop in, hold, and fade out with scale animation in camera space.
     key(obj, start, scale=(0.001, 0.001, 0.001))
