@@ -14,7 +14,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from story import compile_episode
+from story import compile_episode, bounce_peak_heights
 from render_utils import is_complete_png
 
 
@@ -322,7 +322,9 @@ def animate_prop(obj, beat, start, end, index):
     mid = start + duration//2
     if motion in ("bounce",):
         # Each cycle has a visible floor contact and a lower rebound peak.
-        peaks = [2.65, 1.85, 1.30, 0.92, 0.66]
+        # Each later story beat starts lower: the same experiment must not reset
+        # to a full-height bounce every time the camera cuts.
+        peaks = bounce_peak_heights(index)
         contacts = []
         for n, peak in enumerate(peaks):
             peak_frame = start + round((duration-1) * n / len(peaks))
