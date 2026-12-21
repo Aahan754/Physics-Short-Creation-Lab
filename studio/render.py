@@ -1,4 +1,4 @@
-import os, math, subprocess, asyncio, textwrap
+import os, math, subprocess, asyncio, textwrap, shutil
 from PIL import Image, ImageDraw, ImageFont
 from studio.config import VIDEO_SECONDS, FPS, OUTPUT_DIR
 
@@ -136,4 +136,7 @@ def render(script):
         cmd += ['-an']
     cmd += ['-movflags','+faststart',out]
     subprocess.run(cmd, check=True)
+    # The encoded MP4 is the deliverable; discard thousands of intermediate JPEGs
+    # so GitHub Actions artifacts stay small and quick to download.
+    shutil.rmtree(folder, ignore_errors=True)
     return out, has_audio
