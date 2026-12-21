@@ -501,7 +501,7 @@ def add_physics_callout(camera, beat, start, end, m, index):
         )
         bpy.context.collection.objects.link(obj)
         obj.parent = camera
-        obj.location = (0, 1.82 - line_index * 0.30, -8.0)
+        obj.location = (0, 1.42 - line_index * 0.30, -8.0)
         curve.materials.append(m["energy_glow"] if visual == "energy" else m["cyan"])
         key(obj, start, scale=(0.001, 0.001, 0.001))
         key(obj, start + 3, scale=(1, 1, 1))
