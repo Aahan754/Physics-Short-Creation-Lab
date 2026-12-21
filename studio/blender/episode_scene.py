@@ -508,8 +508,7 @@ def set_up_scene(config, frames_dir):
 def render_episode(payload, config, frames_dir):
     os.makedirs(frames_dir, exist_ok=True)
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
-    # A single continuous physics prop preserves screen-space and causal continuity.
-    prop_kind = str(config["scenes"][0]["props"][0].get("kind", "ball"))
+    # Continuous prop slots preserve screen-space and causal continuity.
     prop_groups = []
     prop_slots = max(len(beat["props"]) for beat in config["scenes"])
     for slot in range(prop_slots):
@@ -555,8 +554,8 @@ def render_episode(payload, config, frames_dir):
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
 
-    # Bezier easing is intentional for character/camera acting; prop motion is
-    # linear at the collision beats to preserve clear physical timing.
+    # Smooth easing keeps character/camera acting alive; collision keyframes
+    # still pin the contact and rebound moments to explicit frames.
     for obj in bpy.data.objects:
         if obj.animation_data and obj.animation_data.action:
             try:
@@ -583,7 +582,7 @@ def main():
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
     with open("output/narration.txt", "w", encoding="utf-8") as handle:
-        handle.write(config["narration"].strip() + "\\n")
+        handle.write(config["narration"].strip() + "\n")
     render_episode(payload, config, cli.frames_dir)
 
 
