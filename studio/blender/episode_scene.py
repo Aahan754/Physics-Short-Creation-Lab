@@ -411,6 +411,30 @@ def animate_prop(obj, beat, start, end, index):
     else:
         key(obj, start, location=(x, y, base+0.8))
         key(obj, end, location=(x, y, base+0.8))
+    # Tie character intent to the prop trajectory. A catch ends in the
+    # character's reach; a throw visibly departs from the character rather
+    # than moving as an unrelated floating object.
+    actors = beat.get("actors", [])
+    if actors:
+        actor = actors[0]
+        actor_x = (float(actor.get("x", 0.3)) - 0.5) * 5.2
+        action = str(actor.get("action", ""))
+        if action == "catch":
+            key(obj, max(start, end - max(2, duration // 5)),
+                location=(actor_x + 0.42, y, 1.72), scale=(0.36, 0.36, 0.36))
+            key(obj, end, location=(actor_x + 0.34, y, 1.58),
+                scale=(0.36, 0.36, 0.36))
+        elif action == "throw":
+            key(obj, start, location=(actor_x + 0.48, y, 2.05))
+            key(obj, start + duration // 3,
+                location=(actor_x + 0.95, y, 2.75))
+            key(obj, end, location=(actor_x + 1.65, y, 2.15),
+                rotation=(0, 0, math.tau))
+        elif action == "push":
+            key(obj, start, location=(actor_x + 0.55, y, base))
+            key(obj, end, location=(actor_x + 1.75, y, base),
+                rotation=(0, 0, math.tau))
+
     # Impact squash is keyed with the contacts above; all other motion stays round.
 
 
@@ -469,15 +493,24 @@ def camera_pose(shot, move, target, phase):
 def animate_camera(camera, beat, start, end):
     shot = beat["camera"]["shot"]
     move = beat["camera"]["move"]
-    actor_x = (float(beat["actors"][0].get("x", 0.3))-0.5)*5.2
-    prop_x = (float(beat["props"][0].get("x", 0.65))-0.5)*5.0
+    actor_xs = [(float(actor.get("x", 0.3))-0.5)*5.2 for actor in beat["actors"]]
+    prop_xs = [(float(prop.get("x", 0.65))-0.5)*5.0 for prop in beat["props"]]
     focus = beat["camera"].get("focus", "hero")
-    target_x = prop_x if focus in ("ball", "impact", "prop", "full_demo") else actor_x
+    if focus in ("ball", "impact", "prop"):
+        target_x = sum(prop_xs) / max(1, len(prop_xs))
+    elif focus == "full_demo":
+        points = actor_xs + prop_xs
+        target_x = (min(points) + max(points)) / 2 if points else 0.0
+    else:
+        target_x = sum(actor_xs) / max(1, len(actor_xs))
     target = (target_x, 0, 1.75 if shot not in ("macro","close") else 1.2)
-    # Orthographic framing must change its scale; moving the camera closer alone
-    # does not create a close-up in an orthographic portrait camera.
-    framing = {"wide":4.8,"medium":3.7,"close":2.8,"macro":2.1,
-               "low_angle":4.0,"overhead":4.6,"over_shoulder":3.5}.get(shot,3.7)
+    # Portrait composite shots widen to contain every teaching subject.
+    framing = {"wide":5.2,"medium":4.1,"close":3.0,"macro":2.2,
+               "low_angle":4.3,"overhead":5.0,"over_shoulder":3.8}.get(shot,4.1)
+    if focus == "full_demo":
+        points = actor_xs + prop_xs
+        spread = max(points) - min(points) if len(points) > 1 else 0.0
+        framing = max(framing, 3.8 + spread * 0.72)
     zoom = {"push_in":-0.22,"pull_out":0.22,"reveal":-0.14,"orbit":-0.06,
             "track":-0.03,"follow":-0.08,"crane":0.04}.get(move,0.0)
     for frame, phase in ((start,0.0),(start+(end-start)//2,0.5),(end,1.0)):
