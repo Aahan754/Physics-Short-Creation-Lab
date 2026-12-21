@@ -37,13 +37,19 @@ A separate Blender-based story renderer is under active development in studio/bl
 
 ## Free Google Flow handoff
 
-Google Flow has no published public API, so this project does not use an API key or automate private browser endpoints. The optional free/manual bridge prepares one continuity-aware prompt per storyboard scene, creates a character reference pack, and assembles clips downloaded from Flow.
+Google Flow has no published public API, so this project does not use an API key or automate private browser endpoints. The optional free/manual bridge creates compact shot prompts, reuses master character references, estimates daily credits, and assembles clips downloaded from Flow.
+
+The default is Veo 3.1 Lite at 720p (currently 10 credits per generation for non-Ultra users; five shots fit the documented 50-credit free daily allowance). Optional Omni Flash 1.2 profiles trade resolution for credit efficiency. The generated credit plan assigns shots to daily batches and warns that live Flow prices must be checked before each generation.
 
 See [docs/FLOW_BRIDGE.md](docs/FLOW_BRIDGE.md). Start with:
 
     python -m studio.flow_bridge prepare output/episode.json --out output/flow-job
 
-After manually generating and downloading the clips into output/flow-job/clips/, assemble:
+For the lowest-credit 360p option:
+
+    python -m studio.flow_bridge prepare output/episode.json --out output/flow-job --profile omni_flash_1_2_360p
+
+After manually generating and downloading clips into output/flow-job/clips/, assemble:
 
     python -m studio.flow_bridge assemble --job output/flow-job --audio output/voice.mp3
 
