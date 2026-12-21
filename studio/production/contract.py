@@ -57,12 +57,15 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
             if len(domains) < 2:
                 errors.append("science.sources must span two distinct domains")
         if isinstance(claims, list):
+            known_source_ids = {s.get("id") for s in sources if isinstance(s, dict)} if isinstance(sources, list) else set()
             for i, claim in enumerate(claims):
                 if not isinstance(claim, dict) or not nonempty(claim.get("text")):
                     errors.append(f"science.claims[{i}] needs text")
                     continue
                 if not isinstance(claim.get("source_ids"), list) or not claim["source_ids"]:
                     errors.append(f"science.claims[{i}] needs source_ids")
+                elif any(source_id not in known_source_ids for source_id in claim["source_ids"]):
+                    errors.append(f"science.claims[{i}] references an unknown source_id")
                 if not nonempty(claim.get("caveat", "")):
                     errors.append(f"science.claims[{i}] needs a caveat or 'none'")
 
@@ -76,6 +79,9 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
         if not isinstance(beats, list) or len(beats) < 5:
             errors.append("editorial.beats needs at least five beats")
         elif nonempty(narration):
+            beat_ids = [b.get("id") for b in beats if isinstance(b, dict)]
+            if len(beat_ids) != len(set(beat_ids)):
+                errors.append("editorial beat IDs must be unique")
             for i, beat in enumerate(beats):
                 if not isinstance(beat, dict):
                     errors.append(f"editorial.beats[{i}] must be an object")
