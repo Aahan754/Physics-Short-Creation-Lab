@@ -1,16 +1,32 @@
-# Blender 3D Stickman Prototype
+# Blender 3D Stickman Episode Engine
 
-This is an isolated, manually triggered rendering experiment. It does not replace the production renderer or change the daily publishing pipeline.
+This is a manually triggered, isolated renderer. It does not replace the daily production pipeline or publish to YouTube.
 
-## Render
+## Run a complete episode
 
-Run the **Blender 3D Stickman Prototype** workflow from the Actions tab. It installs Blender and FFmpeg on a GitHub-hosted runner, renders an original 3D stickman classroom scene, encodes a vertical MP4, and uploads it as an artifact.
+From GitHub Actions, run **Blender 3D Stickman Prototype**. It validates the example story, renders a storyboard-driven 3D episode, creates a neural narration track, encodes a 1080×1920 MP4, and uploads a review package containing the video, contact sheet, storyboard, narration text/audio, and FFprobe metadata.
 
-The first scene is deliberately a small technical/visual milestone: a recognizable rounded-head stickman, a simple classroom set, a bouncing ball, a reaction gesture, soft studio lighting, and a portrait camera.
+The episode fixture is at studio/blender/examples/bouncing_ball.json. The renderer consumes the same beat-level concepts as the existing story planner: narration line, visible proof, actors, props, story purpose, camera shot/move/focus, and duration.
 
-## Current limitations
+## Runtime safety
 
-- This is a prototype, not the final reusable character rig or automatic storyboard renderer.
-- The first pass uses separate animated mesh parts; a proper reusable armature, richer facial controls, animation blending, camera direction, and story-to-scene compiler come later.
-- The workflow is manually triggered and does not publish to YouTube.
-- Keep the existing Pillow pipeline intact until the Blender renderer is proven by reviewing actual video output.
+Pull requests run two gates:
+- Python compilation and unit tests for the storyboard contract.
+- A real Blender headless smoke render on the runner's installed Blender version, followed by FFmpeg/FFprobe checks.
+
+This catches Blender API/runtime problems before a full-length render is attempted.
+
+## Character and visual direction
+
+- Read CHARACTER_BIBLE.md for the locked original designs for Milo and Nova.
+- Read ENGINE_DESIGN.md for architecture, limitations, and the 8/10 acceptance rubric.
+- The style target is original 3D stickmen: oversized smooth heads, simple readable faces, thin capsule limbs, signature hair/clothes/accessories, expressive acting, dimensional environments, motivated camera work, and physics demonstrations tied to the story.
+- Do not drift into anime or realistic human proportions.
+
+## Honest limitations
+
+The renderer is an authored procedural 3D system, not a full rigid-body simulator. Physics actions are currently deterministic keyframed demonstrations. It supports up to two character roles and two physical props per beat, with the first episode focused on one continuous bouncing ball. The first reusable rig is a hierarchy of pose controls and mesh parts, not yet a production armature with full hand posing and facial shape keys.
+
+The neural voice is a test voice, not an approved final channel identity. A clean render or passing automated QA is not proof of an 8/10 video. Review the contact sheet and watch the complete MP4. If character acting, physics clarity, story, camera, voice, or technical quality is below 8/10, revise and render again.
+
+The existing Pillow pipeline remains intact. YouTube publishing remains disabled until multiple full episodes have been manually approved.

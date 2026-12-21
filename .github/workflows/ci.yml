@@ -5,6 +5,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: studio-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   python-checks:
     runs-on: ubuntu-latest
@@ -21,3 +24,44 @@ jobs:
         run: python -m compileall -q studio tests
       - name: Run unit tests
         run: python -m pytest -q
+
+
+  blender-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
+          blender --version
+      - name: Render a 3-second real Blender smoke test
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
+        run: |
+          set -euo pipefail
+          mkdir -p output/blender-smoke
+          blender --background --python studio/blender/episode_scene.py -- \
+            --story studio/blender/examples/smoke.json \
+            --frames-dir output/blender-smoke --width 270 --height 480 --fps 12
+          count="$(find output/blender-smoke -maxdepth 1 -name 'frame_*.png' | wc -l)"
+          if [ "$count" -lt 30 ]; then
+            echo "Blender smoke test expected at least 30 frames; got $count"
+            exit 1
+          fi
+          ffmpeg -y -framerate 12 -start_number 1 -i output/blender-smoke/frame_%04d.png \
+            -c:v libx264 -preset ultrafast -pix_fmt yuv420p output/blender-smoke.mp4
+          ffprobe -v error -show_entries format=duration:stream=width,height \
+            -of json output/blender-smoke.mp4 > output/blender-smoke-qa.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open("output/blender-smoke-qa.json"))
+          v=d["streams"][0]
+          duration=float(d["format"]["duration"])
+          assert (v["width"],v["height"])==(270,480), v
+          assert 2.5 <= duration <= 3.5, duration
+          print(f"Blender runtime smoke test passed: {duration:.2f}s, 270x480")
+          PY

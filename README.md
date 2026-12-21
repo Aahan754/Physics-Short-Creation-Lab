@@ -31,3 +31,8 @@ Publishing remains disabled by default. Do not enable unattended public uploads 
 ## Story-first animation studio
 
 The renderer now compiles narration-linked story beats with explicit visual proof, stable actor roles, props, physics demonstrations, camera shot/move instructions, depth layers, parallax cues, and moving dissolves. See [docs/ANIMATION_STUDIO.md](docs/ANIMATION_STUDIO.md). The renderer remains a deterministic 2.5D Pillow engine—not full 3D—and requires manual visual review before publishing.
+
+
+## Experimental 3D episode engine
+
+A separate Blender-based story renderer is under active development in studio/blender/. It includes an original stickman character bible, a validated beat-to-frame contract, procedural 3D sets/characters/props/camera moves, neural narration, a review contact sheet, and a real Blender runtime smoke test on pull requests. It is intentionally isolated from the daily production renderer until full videos are manually reviewed against the 8/10 quality rubric in studio/blender/ENGINE_DESIGN.md. Do not enable public publishing based on CI success alone.
