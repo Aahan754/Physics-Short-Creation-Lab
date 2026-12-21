@@ -63,3 +63,25 @@ def test_rebound_height_retention_must_be_physical_and_finite():
         bounce_peak_heights(1, height_retention=float("nan"))
     with pytest.raises(ValueError, match="beat_index"):
         bounce_peak_heights(-1)
+
+
+
+def test_story_compilation_does_not_mutate_the_input_payload():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    original = json.loads(json.dumps(payload))
+    compile_episode(payload, fps=24)
+    assert payload == original
+
+
+def test_story_rejects_non_finite_actor_coordinates():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["scenes"][0]["actors"][0]["x"] = float("nan")
+    with pytest.raises(ValueError, match="actor position and scale must be finite"):
+        compile_episode(payload)
+
+
+def test_story_rejects_non_finite_prop_coordinates():
+    payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    payload["scenes"][0]["props"][0]["y"] = float("inf")
+    with pytest.raises(ValueError, match="prop position must be finite"):
+        compile_episode(payload)
