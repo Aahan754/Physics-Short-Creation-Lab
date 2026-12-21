@@ -14,6 +14,7 @@ SHOTS = {"wide", "medium", "close", "macro", "low_angle", "overhead", "over_shou
 MOVES = {"track", "push_in", "pull_out", "pan", "orbit", "crane", "tilt", "reveal", "follow"}
 PHYSICS = {"gravity", "air_resistance", "projectile", "orbit", "wave", "refraction", "circuit", "magnetism", "collision", "inertia", "pressure", "buoyancy", "energy", "generic"}
 PALETTES = [(239, 113, 86), (92, 177, 218), (194, 155, 232), (238, 185, 78), (105, 190, 145)]
+PURPOSES = {"hook", "setup", "ridicule", "escalation", "experiment", "reveal", "payoff", "analogy", "loop"}
 
 
 def infer_physics(scene):
@@ -43,13 +44,15 @@ def _actor(value, index):
     value = value if isinstance(value, dict) else {}
     action = str(value.get("action", "react")).lower()
     emotion = str(value.get("emotion", "curious")).lower()
+    role = str(value.get("role", "protagonist" if index == 0 else f"support_{index}"))[:32]
+    role_color = PALETTES[sum(ord(ch) for ch in role) % len(PALETTES)]
     return {
-        "role": str(value.get("role", "protagonist" if index == 0 else f"support_{index}"))[:32],
+        "role": role,
         "action": action if action in ACTIONS else "react",
         "emotion": emotion if emotion in EMOTIONS else "curious",
         "x": max(0.12, min(0.88, float(value.get("x", 0.34 if index == 0 else 0.68)))),
         "scale": max(0.45, min(1.35, float(value.get("scale", 1.0 if index == 0 else 0.72)))),
-        "color": PALETTES[index % len(PALETTES)],
+        "color": role_color,
     }
 
 
@@ -83,6 +86,9 @@ def normalize_scene(scene, index, previous_cast=None):
     camera["shot"] = shot if shot in SHOTS else "medium"
     camera["move"] = move if move in MOVES else "track"
     camera["focus"] = str(camera.get("focus", "hero"))[:32]
+    purpose = str(scene.get("story_purpose", ["hook", "setup", "escalation", "experiment", "reveal", "payoff"][min(index, 5)])).lower()
+    if purpose not in PURPOSES:
+        purpose = "hook" if index == 0 else "payoff" if index == 5 else "escalation"
     return {
         **scene,
         "action": action,
@@ -90,7 +96,7 @@ def normalize_scene(scene, index, previous_cast=None):
         "props": normalized_props,
         "physics_visual": infer_physics(scene),
         "camera": camera,
-        "story_purpose": str(scene.get("story_purpose", "advance the mystery"))[:120],
+        "story_purpose": purpose,
         "narration_line": str(scene.get("narration_line", scene.get("visual", "")))[:320],
         "visual_proof": str(scene.get("visual_proof", scene.get("visual", "")))[:240],
         "seconds": max(1.0, min(12.0, float(scene.get("seconds", 4) or 4))),
@@ -116,6 +122,8 @@ def compile_storyboard(script, seconds, fps):
     scenes[-1]["end_frame"] = total_frames
     shots = {s["camera"]["shot"] for s in scenes}
     physics = {s["physics_visual"] for s in scenes}
+    purposes = {s["story_purpose"] for s in scenes}
+    camera_moves = {s["camera"]["move"] for s in scenes}
     return {
         "title": str(script.get("title", "A PHYSICS MYSTERY")),
         "scenes": scenes,
@@ -125,7 +133,10 @@ def compile_storyboard(script, seconds, fps):
             "scene_count": len(scenes),
             "distinct_shot_sizes": len(shots),
             "physics_modes": sorted(physics),
-            "has_story_purposes": all(bool(s["story_purpose"]) for s in scenes),
+            "camera_moves": sorted(camera_moves),
+            "story_purposes": sorted(purposes),
+            "has_story_purposes": all(s["story_purpose"] in PURPOSES for s in scenes),
             "has_visual_proofs": all(bool(s["visual_proof"]) for s in scenes),
+            "has_hook_reveal_payoff": {"hook", "reveal", "payoff"}.issubset(purposes),
         },
     }
