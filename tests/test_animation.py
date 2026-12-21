@@ -52,3 +52,14 @@ def test_storyboard_keeps_multiple_actor_roles_and_physics_mode():
     assert [a["role"] for a in scene["actors"]] == ["student", "teacher"]
     assert scene["physics_visual"] == "energy"
     assert scene["camera"]["shot"] == "over_shoulder"
+
+
+def test_story_renderer_exports_reviewable_storyboard_and_contact_sheet(tmp_path):
+    script = {"title": "Physics story", "scenes": [
+        {"visual": "A ball falls", "caption": "THE DROP", "seconds": 1, "action": "fall", "physics_visual": "gravity"},
+        {"visual": "A scientist reacts", "caption": "THE RESULT", "seconds": 1, "action": "point", "physics_visual": "gravity"},
+    ]}
+    frames = tmp_path / "frames"
+    render_story_frames(script, str(frames), seconds=2, fps=2)
+    assert (tmp_path / "storyboard.json").exists()
+    assert (tmp_path / "contact-sheet.jpg").exists()
