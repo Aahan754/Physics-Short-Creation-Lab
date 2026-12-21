@@ -268,12 +268,18 @@ def animate_prop(obj, beat, start, end, index):
     duration = max(2, end-start)
     mid = start + duration//2
     if motion in ("bounce",):
-        # Repeated rebounds with decreasing peak height: the physical story is visible.
+        # Each cycle has a visible floor contact and a lower rebound peak.
         peaks = [2.65, 1.85, 1.30, 0.92, 0.66]
+        contacts = []
         for n, peak in enumerate(peaks):
-            f = start + round((duration-1) * n / (len(peaks)-1))
-            key(obj, f, location=(x, y, base + peak), scale=(0.36, 0.36, 0.36))
-        key(obj, end, location=(x+0.25, y, base+0.36), scale=(0.36, 0.36, 0.36))
+            peak_frame = start + round((duration-1) * n / len(peaks))
+            contact_frame = start + round((duration-1) * (n + 0.52) / len(peaks))
+            key(obj, peak_frame, location=(x, y, base + peak), scale=(0.36, 0.36, 0.36))
+            if contact_frame < end:
+                key(obj, contact_frame, location=(x, y, base), scale=(0.44, 0.44, 0.22))
+                contacts.append(contact_frame)
+                key(obj, min(end, contact_frame + 2), scale=(0.36, 0.36, 0.36))
+        key(obj, end, location=(x + 0.25, y, base + 0.36), scale=(0.36, 0.36, 0.36))
     elif motion in ("fall", "drop"):
         key(obj, start, location=(x, y, 4.0))
         key(obj, mid, location=(x, y, base))
@@ -291,11 +297,7 @@ def animate_prop(obj, beat, start, end, index):
     else:
         key(obj, start, location=(x, y, base+0.8))
         key(obj, end, location=(x, y, base+0.8))
-    # Squash-and-stretch only at impact; the ball returns to a sphere on rebound.
-    if motion == "bounce":
-        for f in (start+duration//5, start+duration//2, start+4*duration//5):
-            key(obj, f, scale=(0.44, 0.44, 0.23))
-            key(obj, min(end, f+2), scale=(0.34, 0.34, 0.42))
+    # Impact squash is keyed with the contacts above; all other motion stays round.
 
 
 def camera_pose(shot, move, target, phase):
