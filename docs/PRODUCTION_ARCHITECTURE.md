@@ -21,6 +21,8 @@ The new system has one canonical Episode Package and one stage graph. Renderers 
 
 ## Canonical episode package
 
+The enforced package contract now requires unique source and claim IDs, two distinct HTTPS source domains, explicit caveats, beat-to-claim links, a versioned asset registry, cast/shot asset-version resolution, the hook/reveal/payoff arc, exact narration excerpts, contiguous shot frame ranges, and total frame coverage matching runtime × FPS. These are structural provenance checks, not proof that a source is authoritative or a claim is scientifically correct.
+
 Each episode is one directory with a single manifest. Every stage consumes and updates it; no stage invents a competing storyboard format.
 
     episode/<episode_id>/
