@@ -252,8 +252,7 @@ def animate_character(rig, beat, start, end, index):
             "celebrate": 1.15, "jump": 1.0,
         }.get(action, 0.16)
         if action in ("push", "brace", "throw"):
-            forward = -0.95 if action == "throw" and side == 1 else -0.78
-            if action == "push" else -0.58
+            forward = -0.95 if action == "throw" and side == 1 else (-0.78 if action == "push" else -0.58)
             start_rot = (0, 0, 0)
             action_rot = (forward, 0, 0)
         else:
