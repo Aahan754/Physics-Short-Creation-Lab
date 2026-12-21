@@ -24,8 +24,14 @@ jobs:
           key: physics-studio-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             physics-studio-state-
-      - name: Verify FFmpeg
-        run: ffmpeg -version
+      - name: Install FFmpeg from Ubuntu repositories
+        run: |
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-" \
+            -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Produce
