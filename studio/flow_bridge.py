@@ -46,7 +46,7 @@ def _scene_seconds(scene: dict[str, Any]) -> float:
         value = float(scene.get("seconds", 4) or 4)
     except (TypeError, ValueError):
         value = 4.0
-    return max(1.0, min(12.0, value))
+    return max(3.0, min(10.0, value))
 
 def _actors(scene: dict[str, Any]) -> list[dict[str, Any]]:
     value = scene.get("actors")
