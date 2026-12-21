@@ -30,3 +30,10 @@ The renderer is an authored procedural 3D system, not a full rigid-body simulato
 The neural voice is a test voice, not an approved final channel identity. A clean render or passing automated QA is not proof of an 8/10 video. Review the contact sheet and watch the complete MP4. If character acting, physics clarity, story, camera, voice, or technical quality is below 8/10, revise and render again.
 
 The existing Pillow pipeline remains intact. YouTube publishing remains disabled until multiple full episodes have been manually approved.
+
+
+## Canonical manifest-driven Blender rendering
+
+The separate **Canonical Production Episode (Shot Manifest)** workflow is the first consumer of the canonical production package. It validates the episode and deterministic manifest, translates each editorial beat into the existing Blender story contract, checks that Blender's compiled frame ranges exactly match the manifest, then renders each shot into its own task directory. Each PNG is integrity-checked, and resume mode only reuses complete frames. The old prototype workflow remains unchanged while this integration is validated.
+
+Run the new workflow manually from Actions. Start with the preview profile; final renders at 1080x1920 with higher samples. The uploaded artifact contains the manifest and shot folders. This milestone renders per-shot frame sequences; it does not yet assemble a final MP4, generate approved narration/audio, or certify creative quality. Human review remains mandatory.
