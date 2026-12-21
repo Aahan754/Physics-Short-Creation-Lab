@@ -113,7 +113,7 @@ def render_frames(script, folder):
 async def voice(text, path):
     try:
         import edge_tts
-        await edge_tts.Communicate(text, 'en-US-GuyNeural', rate='+5%').save(path)
+        await edge_tts.Communicate(text, 'en-US-RogerNeural', rate='+2%', pitch='+2Hz', volume='+0%').save(path)
         return True
     except Exception as exc:
         print('Voice unavailable:', exc)
