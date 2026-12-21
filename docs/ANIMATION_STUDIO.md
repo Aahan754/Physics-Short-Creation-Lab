@@ -34,3 +34,31 @@ The scene contract includes story_purpose, narration_line, visual_proof, physics
 ## Quality gates and limitations
 
 Automated tests validate scene normalization and frame timing, not artistic quality or scientific truth. A passing render still requires human review of the storyboard/contact sheet and final MP4. The current renderer is a deterministic 2.5D Pillow engine with layered environments and camera reframing; it is not yet a full polygonal 3D/Blender renderer. It adds no paid video service. We will not enable public YouTube publishing until multiple outputs are manually approved.
+
+
+## Original creator-informed creative direction
+
+The writer and writer-repair agent now receive a shared creative-direction module
+(`studio/creative_direction.py`) based on broad public craft patterns from short-form
+science creators. It combines:
+- a surprising cold open and a question the viewer wants answered;
+- a recurring original character and a coherent miniature world;
+- fair physical tests, matched comparisons, visible cause-and-effect, and a delayed reveal;
+- motivated camera moves, readable staging, purposeful captions, and a visual payoff or loop;
+- beginner-first spoken language and strict scientific accuracy.
+
+Research references that informed the high-level principles:
+- Zack D. Films production artist's portfolio discussion of rapid 3D prototyping, character
+  animation, compositing, and physics simulation: https://supersets.chrisreillyportfolio.com/zackdfilms.php
+- QuirkScience's description of recurring cast, code-drawn frames, and sourced numbers:
+  https://youtubesubhub.com/@QuirkScienceTV
+- The Action Lab's question → experiment → answer storytelling analysis:
+  https://creatorsdigest.beehiiv.com/p/action-lab-shorts-teaching-physics-youtube-tiktok
+- Physics Today's short-form creator guidance on hooks and relatable everyday examples:
+  https://physicstoday.aip.org/features/tiktok-your-science-how-to-cultivate-a-digital-audience
+
+These are references for general storytelling craft, not templates to clone. The studio does
+not use another creator's API, voice, characters, scripts, or copyrighted animation assets.
+The existing Gemini API key powers the writing/review calls; no extra creator API key exists
+or is required. The current Pillow renderer remains 2.5D, so prompt direction can improve
+story planning and staging but cannot turn it into true 3D animation by itself.
