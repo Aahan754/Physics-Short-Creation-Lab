@@ -283,13 +283,15 @@ def build_physics_prop(m, kind, name):
         seam.parent = obj
         seam.location = (0, 0, 0)
         seam.data.materials.append(m["cream"])
-        return obj
+        return obj, [obj, seam]
     if kind in ("magnet", "magnetism", "electric", "circuit"):
         obj = rounded_cube(name + " | red pole", (0, 0, 0), (0.32, 0.32, 0.8), m["red"], 0.06)
-        return obj
+        return obj, [obj]
     if kind in ("planet", "orbit"):
-        return uv_sphere(name, (0, 0, 0), (0.56, 0.56, 0.56), m["blue"])
-    return uv_sphere(name, (0, 0, 0), (0.42, 0.42, 0.42), m["orange"])
+        obj = uv_sphere(name, (0, 0, 0), (0.56, 0.56, 0.56), m["blue"])
+        return obj, [obj]
+    obj = uv_sphere(name, (0, 0, 0), (0.42, 0.42, 0.42), m["orange"])
+    return obj, [obj]
 
 
 def animate_prop(obj, beat, start, end, index):
@@ -452,16 +454,23 @@ def render_episode(payload, config, frames_dir):
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
     # A single continuous physics prop preserves screen-space and causal continuity.
     prop_kind = str(config.scenes[0]["props"][0].get("kind", "ball"))
-    physics_prop = build_physics_prop(m, prop_kind, "Story prop | continuous orange ball")
+    prop_groups = []
+    prop_slots = max(len(beat["props"]) for beat in config.scenes)
+    for slot in range(prop_slots):
+        first = next(beat["props"][slot] for beat in config.scenes if len(beat["props"]) > slot)
+        group = build_physics_prop(m, str(first.get("kind", "ball")), f"Story prop {slot+1}")
+        prop_groups.append(group)
+
+    nova_aliases = {"nova", "witness", "friend", "skeptic", "sidekick", "support"}
     for index, beat in enumerate(config.scenes):
         start, end = beat["start_frame"], beat["end_frame"] - 1
         if end <= start:
             end = start + 1
         active_roles = {str(actor.get("role", "milo")).lower() for actor in beat["actors"]}
-        nova_aliases = {"nova", "witness", "friend", "skeptic", "sidekick", "support"}
         has_nova = bool(active_roles & nova_aliases)
+        has_hero = bool(active_roles - nova_aliases)
         for rig in (hero, nova):
-            is_active = rig is hero or has_nova
+            is_active = has_hero if rig is hero else has_nova
             for obj in rig["objects"]:
                 obj.hide_render = not is_active
                 obj.keyframe_insert(data_path="hide_render", frame=max(1, start - 1))
@@ -474,7 +483,17 @@ def render_episode(payload, config, frames_dir):
                         actor_beat = dict(beat)
                         actor_beat["actors"] = [actor]
                         animate_character(rig, actor_beat, start, end, index)
-        animate_prop(physics_prop, beat, start, end, index)
+        for slot, (prop_obj, members) in enumerate(prop_groups):
+            is_active = slot < len(beat["props"])
+            for member in members:
+                member.hide_render = not is_active
+                member.keyframe_insert(data_path="hide_render", frame=max(1, start - 1))
+                member.hide_render = is_active
+                member.keyframe_insert(data_path="hide_render", frame=start)
+            if is_active:
+                prop_beat = dict(beat)
+                prop_beat["props"] = [beat["props"][slot]]
+                animate_prop(prop_obj, prop_beat, start, end, index)
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
 
