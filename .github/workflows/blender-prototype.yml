@@ -16,13 +16,23 @@ jobs:
           blender --version
           ffmpeg -version
       - name: Render the 3D scene
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p output/blender_frames
           blender --background --python studio/blender/prototype_scene.py -- \
             --frames-dir output/blender_frames --width 720 --height 1280 --fps 24 --seconds 8
+          frame_count="$(find output/blender_frames -maxdepth 1 -type f -name 'frame_*.png' | wc -l)"
+          if [ "$frame_count" -lt 2 ]; then
+            echo "Blender produced only $frame_count frames; refusing to encode an empty video."
+            exit 1
+          fi
+          echo "Rendered $frame_count frames."
       - name: Encode vertical MP4
+        shell: bash
         run: |
-          ffmpeg -y -framerate 24 -i output/blender_frames/frame_%04d.png \
+          set -euo pipefail
+          ffmpeg -y -framerate 24 -start_number 1 -i output/blender_frames/frame_%04d.png \
             -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
             -movflags +faststart output/blender-stickman-prototype.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate \
