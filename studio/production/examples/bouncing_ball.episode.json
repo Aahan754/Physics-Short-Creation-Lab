@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "pilot-bouncing-ball",
+  "topic": "Why does each bounce get smaller?",
+  "target_audience": "People with no prior physics knowledge",
+  "target_runtime_seconds": 28,
+  "fps": 24,
+  "delivery_profile": "vertical-short-1080x1920",
+  "science": {
+    "learning_objective": "Explain that a bouncing ball's mechanical energy is transferred to the surroundings, so less remains for the next rebound.",
+    "claims": [
+      {
+        "text": "A bouncing ball generally rebounds to a lower height because some mechanical energy is transferred to the ball, floor, sound and thermal energy.",
+        "source_ids": [
+          "src-physics-classroom",
+          "src-openstax"
+        ],
+        "caveat": "The visible heat and sound are stylized; energy is conserved overall and the exact partition depends on materials and conditions."
+      }
+    ],
+    "sources": [
+      {
+        "id": "src-physics-classroom",
+        "title": "The Physics Classroom: Energy Transformation",
+        "url": "https://www.physicsclassroom.com/class/energy/Lesson-1/Transformation-of-Energy"
+      },
+      {
+        "id": "src-openstax",
+        "title": "OpenStax University Physics: Collisions",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/9- collision"
+      }
+    ]
+  },
+  "editorial": {
+    "narration": "Milo drops a ball. It hits the floor and springs back up. But each bounce is smaller. Did gravity get weaker? No. Watch the impact. The ball squashes, then springs back. Some of its mechanical energy spreads into sound, heat, and the floor. That is why the next bounce is lower. Energy has moved, not vanished.",
+    "beats": [
+      {
+        "id": "beat-1",
+        "purpose": "hook",
+        "narration_line": "Milo drops a ball.",
+        "audience_question": "What happens when it falls?",
+        "actor_intention": "surprise Nova",
+        "action": "drop ball and recoil",
+        "visual_proof": "Ball falls from Milo's hand and hits floor",
+        "change_by_end": "The experiment begins",
+        "shot_ids": [
+          "shot-1"
+        ]
+      },
+      {
+        "id": "beat-2",
+        "purpose": "setup",
+        "narration_line": "It hits the floor and springs back up.",
+        "audience_question": "Why does it come back up?",
+        "actor_intention": "follow the ball",
+        "action": "track the first rebound",
+        "visual_proof": "Ball rebounds into a clear arc while Milo follows it",
+        "change_by_end": "The rebound is established",
+        "shot_ids": [
+          "shot-2"
+        ]
+      },
+      {
+        "id": "beat-3",
+        "purpose": "question",
+        "narration_line": "But each bounce is smaller. Did gravity get weaker?",
+        "audience_question": "Why are the bounces shrinking?",
+        "actor_intention": "question the pattern",
+        "action": "compare three shrinking arcs and look confused",
+        "visual_proof": "Three rebound peaks are visibly lower in sequence",
+        "change_by_end": "A repeated pattern raises a question",
+        "shot_ids": [
+          "shot-3"
+        ]
+      },
+      {
+        "id": "beat-4",
+        "purpose": "experiment",
+        "narration_line": "No. Watch the impact.",
+        "audience_question": "Could gravity be changing?",
+        "actor_intention": "direct attention",
+        "action": "point to the contact patch",
+        "visual_proof": "Camera isolates ball-floor contact",
+        "change_by_end": "Attention moves to the cause",
+        "shot_ids": [
+          "shot-4"
+        ]
+      },
+      {
+        "id": "beat-5",
+        "purpose": "reveal",
+        "narration_line": "The ball squashes, then springs back.",
+        "audience_question": "What happens at impact?",
+        "actor_intention": "reveal the mechanism",
+        "action": "show compression and rebound",
+        "visual_proof": "Ball compresses against floor before springing away",
+        "change_by_end": "The contact mechanism becomes visible",
+        "shot_ids": [
+          "shot-5"
+        ]
+      },
+      {
+        "id": "beat-6",
+        "purpose": "explanation",
+        "narration_line": "Some of its mechanical energy spreads into sound, heat, and the floor.",
+        "audience_question": "Where does the energy go?",
+        "actor_intention": "explain the transfer",
+        "action": "show sound waves and warmth leaving the contact",
+        "visual_proof": "Sound rings and thermal glow travel from the contact point",
+        "change_by_end": "Energy transfer is visualized",
+        "shot_ids": [
+          "shot-6"
+        ]
+      },
+      {
+        "id": "beat-7",
+        "purpose": "payoff",
+        "narration_line": "That is why the next bounce is lower. Energy has moved, not vanished.",
+        "audience_question": "What should we remember?",
+        "actor_intention": "land the takeaway",
+        "action": "catch the rolling ball and explain",
+        "visual_proof": "Milo catches the ball as the final arc settles",
+        "change_by_end": "The viewer sees why the bounce shrinks",
+        "shot_ids": [
+          "shot-7"
+        ]
+      }
+    ]
+  },
+  "cast": [
+    {
+      "asset_id": "character-milo",
+      "version": "1.0",
+      "role": "lead"
+    },
+    {
+      "asset_id": "character-nova",
+      "version": "1.0",
+      "role": "skeptic"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot-1",
+      "beat_id": "beat-1",
+      "start_frame": 1,
+      "end_frame": 97,
+      "camera_intent": "establish the experiment",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "drop ball and recoil",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-2",
+      "beat_id": "beat-2",
+      "start_frame": 97,
+      "end_frame": 193,
+      "camera_intent": "follow the rebound",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "track the first rebound",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-3",
+      "beat_id": "beat-3",
+      "start_frame": 193,
+      "end_frame": 289,
+      "camera_intent": "compare the arcs",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "compare three shrinking arcs and look confused",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-4",
+      "beat_id": "beat-4",
+      "start_frame": 289,
+      "end_frame": 385,
+      "camera_intent": "push toward the impact",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "point to the contact patch",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-5",
+      "beat_id": "beat-5",
+      "start_frame": 385,
+      "end_frame": 481,
+      "camera_intent": "macro reveal",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "show compression and rebound",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-6",
+      "beat_id": "beat-6",
+      "start_frame": 481,
+      "end_frame": 577,
+      "camera_intent": "track energy leaving contact",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "show sound waves and warmth leaving the contact",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    },
+    {
+      "id": "shot-7",
+      "beat_id": "beat-7",
+      "start_frame": 577,
+      "end_frame": 673,
+      "camera_intent": "pull back to the character",
+      "focus_target": "ball-floor interaction",
+      "blocking_action": "catch the rolling ball and explain",
+      "physics_model": "vertical bounce with mechanical energy transferred to surroundings; authored visual simplification",
+      "asset_refs": [
+        "character-milo@1.0",
+        "prop-bounce-ball@1.0",
+        "set-lab-floor@1.0"
+      ]
+    }
+  ]
+}
