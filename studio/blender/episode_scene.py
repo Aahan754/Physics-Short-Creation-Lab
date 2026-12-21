@@ -238,6 +238,11 @@ def animate_character(rig, beat, start, end, index):
     anticipation = start + span//4
     action_frame = start + span//2
     recovery = start + (span*3)//4
+    # Stagger body systems instead of moving like a single mechanical puppet:
+    # gaze/head leads, shoulders follow, elbows finish the gesture, feet settle.
+    head_action_frame = max(start, action_frame - max(1, span // 12))
+    arm_action_frame = max(start, action_frame - max(0, span // 24))
+    leg_action_frame = min(end, action_frame + max(1, span // 14))
 
     # Root motion gives actions weight: compress, act, overshoot, settle.
     travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.16 if action == "stumble" else 0.0
@@ -270,7 +275,7 @@ def animate_character(rig, beat, start, end, index):
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
     for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
-                         (action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
+                         (head_action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
         key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == action_frame else 0)))
         head.rotation_euler = (angle, 0, 0)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
@@ -296,25 +301,25 @@ def animate_character(rig, beat, start, end, index):
             action_rot = (0, -side*gesture, 0)
         key(pivot, start, rotation=start_rot)
         key(pivot, anticipation, rotation=tuple(v*0.25 for v in action_rot))
-        key(pivot, action_frame, rotation=action_rot)
+        key(pivot, arm_action_frame, rotation=action_rot)
         key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
         key(pivot, end, rotation=(0, 0, 0))
         elbow_bend = 0.0 if action in ("throw", "push") else (0.72 if action in ("catch", "brace", "react", "think") else 0.34)
         key(elbow_control, start, rotation=(0, 0, 0))
         key(elbow_control, anticipation, rotation=(elbow_bend*0.25, 0, 0))
-        key(elbow_control, action_frame, rotation=(elbow_bend, 0, 0))
+        key(elbow_control, min(end, arm_action_frame + max(1, span // 18)), rotation=(elbow_bend, 0, 0))
         key(elbow_control, recovery, rotation=(elbow_bend*0.45, 0, 0))
         key(elbow_control, end, rotation=(0, 0, 0))
     for pivot, knee_control, side in rig["legs"]:
         swing = 0.42 if action in ("walk", "run", "jump", "stumble") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
         key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
-        key(pivot, action_frame, rotation=(0, side*swing, 0))
+        key(pivot, leg_action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
         knee_bend = 0.82 if action in ("jump", "fall", "stumble", "catch") else (0.34 if action in ("walk", "run") else 0.06)
         key(knee_control, start, rotation=(0, 0, 0))
         key(knee_control, anticipation, rotation=(knee_bend*0.35, 0, 0))
-        key(knee_control, action_frame, rotation=(knee_bend, 0, 0))
+        key(knee_control, min(end, leg_action_frame + max(1, span // 20)), rotation=(knee_bend, 0, 0))
         key(knee_control, recovery, rotation=(knee_bend*0.25, 0, 0))
         key(knee_control, end, rotation=(0, 0, 0))
 
