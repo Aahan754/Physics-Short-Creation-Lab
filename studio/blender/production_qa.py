@@ -26,7 +26,7 @@ except ImportError:  # direct script execution from studio/blender
 
 
 def _normalise(text: object) -> str:
-    return re.sub(r"\\s+", " ", str(text or "").strip()).casefold()
+    return re.sub(r"\s+", " ", str(text or "").strip()).casefold()
 
 
 def validate_story(payload: dict) -> dict:
@@ -158,7 +158,7 @@ def main() -> int:
             args.width, args.height,
         )
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.report).write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 
