@@ -22,6 +22,6 @@ Profiles:
 - `preview`: 540x960, 8 samples, 50% render scale.
 - `final`: 1080x1920, 32 samples, full render scale.
 
-The manifest includes an episode content fingerprint, a manifest fingerprint, one task per shot, explicit half-open frame ranges, output naming, resolved versioned asset references, and mandatory human review gates. Re-running unchanged inputs produces the same plan. The file is written atomically so an interrupted write cannot leave a truncated manifest.
+The manifest includes an episode content fingerprint, a manifest fingerprint, one task per shot, explicit half-open frame ranges, output naming, resolved versioned asset references, and mandatory human review gates. Re-running unchanged inputs produces the same plan. The file is written atomically so an interrupted write cannot leave a truncated manifest. The manifest validator checks the content hash, shot ordering and complete frame coverage, rejects path traversal and malformed asset references, and confirms publishing is still unauthorized. Regression tests exercise tampering and unsafe paths.
 
 **Important:** this is a planning artifact, not a renderer. The current Blender prototype does not yet consume this manifest; connecting it is a separate migration milestone. A planned manifest is never proof of rendered frames, visual quality, or release approval.
