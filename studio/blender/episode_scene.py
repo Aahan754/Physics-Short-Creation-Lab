@@ -336,6 +336,40 @@ def animate_prop(obj, beat, start, end, index):
     # Impact squash is keyed with the contacts above; all other motion stays round.
 
 
+
+def add_impact_effects(m, prop, start, end, index):
+    """Make energy transfer visible: expanding contact waves and fading warm particles."""
+    if prop.get("motion") != "bounce":
+        return
+    x = (float(prop.get("x", 0.65)) - 0.5) * 5.0
+    y = -0.55
+    duration = max(2, end-start)
+    for n in range(4):
+        impact = start + round((duration-1) * (n + 0.52) / 5)
+        if impact + 10 >= end:
+            continue
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.28, minor_radius=0.018,
+                                         major_segments=40, minor_segments=8,
+                                         location=(x, y, 0.035))
+        ring = bpy.context.object
+        ring.name = f"Impact wave | beat {index+1} | {n+1}"
+        ring.data.materials.append(m["energy_glow"])
+        key(ring, impact, scale=(0.001,0.001,0.001))
+        key(ring, impact+4, scale=(1.1,1.1,0.5))
+        key(ring, impact+9, scale=(2.0,2.0,0.5))
+        key(ring, impact+11, scale=(0.001,0.001,0.001))
+        for particle_index, offset in enumerate((-0.18, 0.0, 0.18)):
+            particle = uv_sphere(
+                f"Energy particle | beat {index+1} | {n+1} | {particle_index+1}",
+                (x+offset, y, 0.12), (0.055,0.055,0.055), m["energy_glow"], 16
+            )
+            key(particle, impact, location=(x+offset,y,0.12), scale=(0.001,0.001,0.001))
+            key(particle, impact+2, location=(x+offset,y,0.18), scale=(0.065,0.065,0.065))
+            key(particle, impact+9, location=(x+offset*1.8,y,0.58+particle_index*0.08),
+                scale=(0.018,0.018,0.018))
+            key(particle, impact+11, scale=(0.001,0.001,0.001))
+
+
 def camera_pose(shot, move, target, phase):
     distance = {"wide":13.5, "medium":10.5, "close":7.5, "macro":5.5,
                 "low_angle":10.0, "overhead":12.0, "over_shoulder":9.0}.get(shot, 10.5)
@@ -398,6 +432,7 @@ def set_up_scene(config, frames_dir):
         "cream": mat("Shared | warm ivory", (0.93, 0.90, 0.80), 0.4),
         "ink": mat("Shared | face ink", (0.012, 0.016, 0.025), 0.3),
         "orange": mat("Physics | signal orange", (1.0, 0.22, 0.035), 0.25),
+        "energy_glow": mat("Physics | warm energy glow", (1.0, 0.48, 0.10), 0.3, 0.0, 1.8),
         "red": mat("Physics | signal red", (0.86, 0.08, 0.10), 0.35),
         "blue": mat("Physics | cobalt", (0.08, 0.36, 0.82), 0.3),
         "cyan": mat("Nova | cyan accent", (0.1, 0.82, 0.88), 0.35),
@@ -495,6 +530,8 @@ def render_episode(payload, config, frames_dir):
                 prop_beat = dict(beat)
                 prop_beat["props"] = [beat["props"][slot]]
                 animate_prop(prop_obj, prop_beat, start, end, index)
+                if beat.get("physics_visual") in ("collision", "energy"):
+                    add_impact_effects(m, beat["props"][slot], start, end, index)
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
 
