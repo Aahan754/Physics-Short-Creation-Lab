@@ -224,6 +224,34 @@ def prop(draw, kind, x, y, phase, accent):
         draw.polygon([(x, y-75), (x-36, y+35), (x+36, y+35)], fill=(230, 235, 239), outline=INK)
         draw.ellipse((x-13, y-10, x+13, y+16), fill=(88, 170, 220), outline=INK, width=3)
         draw.polygon([(x-20,y+35),(x,y+90),(x+20,y+35)], fill=(255,140,55))
+    elif kind in ("pendulum", "swing"):
+        angle = math.radians(42) * math.sin(phase * math.tau)
+        pivot = (x, y-135)
+        bob = (x+int(135*math.sin(angle)), y-135+int(135*math.cos(angle)))
+        draw.ellipse((x-16,y-151,x+16,y-119),fill=(220,225,232),outline=INK,width=3)
+        draw.line((pivot,bob),fill=(230,232,235),width=7)
+        draw.ellipse((bob[0]-30,bob[1]-30,bob[0]+30,bob[1]+30),fill=(255,190,75),outline=INK,width=5)
+    elif kind in ("ramp", "incline"):
+        draw.polygon([(x-130,y+75),(x+135,y+75),(x+135,y-105)],fill=(125,139,153),outline=INK)
+        draw.line((x-130,y+75,x+135,y-105),fill=(245,245,240),width=6)
+        bx=x-95+int(185*smooth(phase))
+        by=y+48-int(125*smooth(phase))
+        draw.ellipse((bx-24,by-24,bx+24,by+24),fill=(255,190,75),outline=INK,width=4)
+    elif kind in ("prism", "glass"):
+        draw.polygon([(x-75,y+65),(x+75,y+65),(x,y-75)],fill=(120,220,235,120),outline=(240,250,255,255),width=5)
+        draw.line((x-160,y-15,x-48,y-15),fill=(255,220,95,255),width=8)
+        for i,col in enumerate(((255,95,95,255),(255,180,75,255),(110,210,255,255))):
+            draw.line((x+35,y-5+i*12,x+165,y-55+i*48),fill=col,width=5)
+    elif kind in ("battery", "cell"):
+        draw.rectangle((x-35,y-65,x+35,y+65),fill=(75,100,125),outline=INK,width=5)
+        draw.rectangle((x-17,y-82,x+17,y-65),fill=(235,235,230),outline=INK,width=3)
+        draw.text((x-12,y-18),"+",font=font(30,True),fill=WHITE)
+    elif kind in ("spring",):
+        pts=[]
+        for i in range(17):
+            pts.append((x+(-24 if i%2==0 else 24),y-90+i*11))
+        draw.line(pts,fill=(225,230,238),width=7)
+        draw.ellipse((x-38,y+95,x+38,y+125),fill=(255,190,75),outline=INK,width=4)
     else:
         draw.rounded_rectangle((x-52, y-42, x+52, y+42), 12, fill=accent, outline=INK, width=5)
 
