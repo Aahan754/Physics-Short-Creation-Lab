@@ -82,7 +82,7 @@ jobs:
             --storyboard output/storyboard.json \
             --frames output/3d_frames \
             --video output/blender-stickman-prototype.mp4 \
-            --report output/production-qa.json
+            --report output/production-qa.json \\\n            --frame-width 720 --frame-height 1280
       - name: Create visual review previews (even after a failed step)
         if: always()
         shell: bash
