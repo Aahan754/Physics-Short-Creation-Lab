@@ -1,0 +1,35 @@
+name: Blender 3D Stickman Prototype
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+          ffmpeg -version
+      - name: Render the 3D scene
+        run: |
+          mkdir -p output/blender_frames
+          blender --background --python studio/blender/prototype_scene.py -- \
+            --frames-dir output/blender_frames --width 720 --height 1280 --fps 24 --seconds 8
+      - name: Encode vertical MP4
+        run: |
+          ffmpeg -y -framerate 24 -i output/blender_frames/frame_%04d.png \
+            -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
+            -movflags +faststart output/blender-stickman-prototype.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 output/blender-stickman-prototype.mp4
+      - name: Upload prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-3d-stickman-prototype
+          path: output/blender-stickman-prototype.mp4
+          retention-days: 7
