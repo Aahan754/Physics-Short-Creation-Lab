@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 ACTIONS = {"walk", "run", "jump", "fall", "push", "pull", "point", "think",
-           "throw", "catch", "brace", "react", "demonstrate"}
+           "throw", "catch", "brace", "react", "demonstrate", "celebrate", "stumble"}
 EMOTIONS = {"curious", "happy", "surprised", "worried", "confident", "angry",
             "afraid", "focused", "laughing"}
 SHOTS = {"wide", "medium", "close", "macro", "low_angle", "overhead", "over_shoulder"}
