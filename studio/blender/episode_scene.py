@@ -8,12 +8,14 @@ import json
 import math
 import os
 import sys
+import time
 
 import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from story import compile_episode
+from story import compile_episode, bounce_peak_heights
+from render_utils import is_complete_png
 
 
 def args_from_cli():
@@ -24,6 +26,10 @@ def args_from_cli():
     parser.add_argument("--width", type=int, default=720)
     parser.add_argument("--height", type=int, default=1280)
     parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--samples", type=int, default=8,
+                        help="Eevee temporal samples; 8 is the fast cloud-render preset")
+    parser.add_argument("--resume", action="store_true",
+                        help="Skip existing non-empty frame images")
     return parser.parse_args(raw)
 
 
@@ -203,12 +209,13 @@ def build_character(role, x, m, variant="milo"):
         shoe.location = (0, -0.08, -0.87)
         legs.append((hip, side))
     created = [obj for obj in bpy.data.objects if obj not in before]
-    return {"root": root, "head": head, "mouth": mouth, "brows": brows,
-            "arms": arms, "legs": legs, "objects": created, "role": role}
+    return {"root": root, "torso": torso, "head": head, "eyes": eyes,
+            "mouth": mouth, "brows": brows, "arms": arms, "legs": legs,
+            "objects": created, "role": role}
 
 
 def animate_character(rig, beat, start, end, index):
-    root, head = rig["root"], rig["head"]
+    root, torso, head = rig["root"], rig["torso"], rig["head"]
     actor = beat["actors"][0]
     action = str(actor.get("action", "react"))
     emotion = str(actor.get("emotion", "curious"))
@@ -220,8 +227,8 @@ def animate_character(rig, beat, start, end, index):
     recovery = start + (span*3)//4
 
     # Root motion gives actions weight: compress, act, overshoot, settle.
-    travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.0
-    jump_height = 0.78 if action == "jump" else 0.0
+    travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.16 if action == "stumble" else 0.0
+    jump_height = 0.78 if action == "jump" else 0.24 if action == "celebrate" else 0.0
     key(root, start, location=(x-travel, 0, 0), scale=(scale, scale, scale))
     key(root, anticipation, location=(x-travel*0.45, 0, -0.06 if jump_height else 0),
         scale=(scale*1.02, scale*1.02, scale*0.94 if jump_height else scale))
@@ -230,6 +237,22 @@ def animate_character(rig, beat, start, end, index):
     key(root, recovery, location=(x+travel, 0, jump_height*0.22),
         scale=(scale, scale, scale))
     key(root, end, location=(x+travel, 0, 0), scale=(scale, scale, scale))
+    key(root, start, rotation=(0, 0, 0))
+    lean = 0.42 if action == "fall" else 0.28 if action == "stumble" else 0.0
+    side_lean = -0.24 if action == "stumble" else 0.0
+    key(root, anticipation, rotation=(lean * 0.2, 0, side_lean * 0.2))
+    key(root, action_frame, rotation=(lean, 0, side_lean))
+    key(root, recovery, rotation=(lean * 0.35, 0, side_lean * 0.35))
+    key(root, end, rotation=(0, 0, 0))
+
+    # A small torso compression/release gives actions weight without changing
+    # the deliberately simple stickman silhouette.
+    torso_base = (0.34, 0.24, 0.62)
+    key(torso, start, scale=torso_base)
+    key(torso, anticipation, scale=(0.35, 0.245, 0.59))
+    key(torso, action_frame, scale=(0.337, 0.238, 0.635))
+    key(torso, recovery, scale=(0.343, 0.242, 0.625))
+    key(torso, end, scale=torso_base)
 
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
@@ -249,10 +272,10 @@ def animate_character(rig, beat, start, end, index):
             "catch": 0.95, "brace": 0.58, "push": 0.52,
             "react": 0.92 if emotion in ("surprised","worried","afraid") else 0.35,
             "think": 0.45 if side == 1 else 0.12,
-            "celebrate": 1.15, "jump": 1.0,
+            "celebrate": 1.15, "jump": 1.0, "stumble": 0.88,
         }.get(action, 0.16)
-        if action in ("push", "brace", "throw"):
-            forward = -0.95 if action == "throw" and side == 1 else (-0.78 if action == "push" else -0.58)
+        if action in ("push", "brace", "throw", "pull"):
+            forward = (0.62 if action == "pull" else -0.95 if action == "throw" and side == 1 else (-0.78 if action == "push" else -0.58))
             start_rot = (0, 0, 0)
             action_rot = (forward, 0, 0)
         else:
@@ -264,11 +287,23 @@ def animate_character(rig, beat, start, end, index):
         key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
         key(pivot, end, rotation=(0, 0, 0))
     for pivot, side in rig["legs"]:
-        swing = 0.42 if action in ("walk", "run", "jump") else 0.08
+        swing = 0.42 if action in ("walk", "run", "jump", "stumble") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
         key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
         key(pivot, action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
+
+    # A quick, deterministic blink adds life during held beats; skip high-alert
+    # expressions so surprise and fear remain visually sustained.
+    if emotion not in ("surprised", "afraid", "angry"):
+        blink_frame = start + round(span * 0.68)
+        if blink_frame + 2 < end:
+            for eye in rig["eyes"]:
+                eye_base = (0.068, 0.045, 0.095)
+                key(eye, start, scale=eye_base)
+                key(eye, blink_frame, scale=(0.068, 0.045, 0.008))
+                key(eye, blink_frame + 1, scale=(0.068, 0.045, 0.008))
+                key(eye, blink_frame + 2, scale=eye_base)
 
     # Expression controls keep the face readable even in close shots.
     mouth_scale = {
@@ -316,7 +351,9 @@ def animate_prop(obj, beat, start, end, index):
     mid = start + duration//2
     if motion in ("bounce",):
         # Each cycle has a visible floor contact and a lower rebound peak.
-        peaks = [2.65, 1.85, 1.30, 0.92, 0.66]
+        # Each later story beat starts lower: the same experiment must not reset
+        # to a full-height bounce every time the camera cuts.
+        peaks = bounce_peak_heights(index)
         contacts = []
         for n, peak in enumerate(peaks):
             peak_frame = start + round((duration-1) * n / len(peaks))
@@ -440,6 +477,38 @@ def add_caption(camera, caption, start, end, m, index):
     key(obj, end, scale=(0.001, 0.001, 0.001))
 
 
+def add_physics_callout(camera, beat, start, end, m, index):
+    """Put the key causal idea on screen, not just decorative motion."""
+    visual = str(beat.get("physics_visual", "")).lower()
+    callouts = {
+        "collision": ("IMPACT: THE BALL SQUASHES", "CONTACT CHANGES ITS MOTION"),
+        "gravity": ("GRAVITY PULLS DOWN", "THE FLOOR PUSHES BACK"),
+        "energy": ("ENERGY LEAVES THE BALL", "SOUND + HEAT + FLOOR"),
+    }
+    lines = callouts.get(visual)
+    if not lines:
+        return
+    for line_index, line in enumerate(lines):
+        curve = bpy.data.curves.new(
+            f"Physics explanation | beat {index+1} | line {line_index+1}", "FONT"
+        )
+        curve.body = line
+        curve.align_x = "CENTER"
+        curve.size = 0.205 if line_index == 0 else 0.145
+        curve.extrude = 0.0
+        obj = bpy.data.objects.new(
+            f"Physics callout | beat {index+1} | line {line_index+1}", curve
+        )
+        bpy.context.collection.objects.link(obj)
+        obj.parent = camera
+        obj.location = (0, 1.42 - line_index * 0.30, -8.0)
+        curve.materials.append(m["energy_glow"] if visual == "energy" else m["cyan"])
+        key(obj, start, scale=(0.001, 0.001, 0.001))
+        key(obj, start + 3, scale=(1, 1, 1))
+        key(obj, max(start + 4, end - 3), scale=(1, 1, 1))
+        key(obj, end, scale=(0.001, 0.001, 0.001))
+
+
 def set_up_scene(config, frames_dir):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -488,13 +557,20 @@ def set_up_scene(config, frames_dir):
         scene.render.engine = "BLENDER_EEVEE"
     else:
         raise RuntimeError(f"No supported Eevee engine: {sorted(engines)}")
+    samples = max(1, min(64, int(config.get("samples", 8))))
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 32
+        scene.eevee.taa_render_samples = samples
     scene.render.resolution_x = config["width"]
     scene.render.resolution_y = config["height"]
     scene.render.resolution_percentage = 100
     scene.render.fps = config["fps"]
     scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
+    # Lower PNG compression spends less CPU time per frame; disk usage is
+    # temporary and the final H.264 encode remains compact.
+    scene.render.image_settings.compression = 5
+    if hasattr(scene.render, "use_persistent_data"):
+        scene.render.use_persistent_data = True
     scene.render.film_transparent = False
     scene.render.filepath = os.path.join(frames_dir, "frame_")
     scene.world.color = (0.025, 0.035, 0.055)
@@ -505,7 +581,37 @@ def set_up_scene(config, frames_dir):
     return scene, camera, hero, nova, m
 
 
-def render_episode(payload, config, frames_dir):
+def render_frame_sequence(scene, frames_dir, resume=False, progress_interval=12):
+    """Render frames individually and report throughput plus estimated time remaining."""
+    os.makedirs(frames_dir, exist_ok=True)
+    total = scene.frame_end - scene.frame_start + 1
+    started = time.monotonic()
+    rendered = skipped = 0
+    width, height = scene.render.resolution_x, scene.render.resolution_y
+    print(f"RENDER_START frames={total} size={width}x{height}", flush=True)
+    for frame in range(scene.frame_start, scene.frame_end + 1):
+        path = os.path.join(frames_dir, f"frame_{frame:04d}.png")
+        if resume and is_complete_png(path, width, height):
+            skipped += 1
+        else:
+            if os.path.exists(path):
+                os.remove(path)
+            scene.frame_set(frame)
+            scene.render.filepath = path
+            bpy.ops.render.render(write_still=True)
+            if not is_complete_png(path, width, height):
+                raise RuntimeError(f"Frame {frame} failed PNG integrity/dimension validation: {path}")
+            rendered += 1
+        completed = rendered + skipped
+        if completed == total or completed % max(1, progress_interval) == 0:
+            elapsed = max(0.001, time.monotonic() - started)
+            rate = rendered / elapsed
+            eta = (total - completed) / rate if rate > 0 else float("inf")
+            print(f"RENDER_PROGRESS frame={frame}/{scene.frame_end} complete={completed}/{total} rendered={rendered} skipped={skipped} elapsed_s={elapsed:.1f} render_fps={rate:.2f} eta_s={eta:.1f}", flush=True)
+    print(f"RENDER_DONE rendered={rendered} skipped={skipped} total={total} elapsed_s={time.monotonic()-started:.1f}", flush=True)
+
+
+def render_episode(payload, config, frames_dir, resume=False):
     os.makedirs(frames_dir, exist_ok=True)
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
     # Continuous prop slots preserve screen-space and causal continuity.
@@ -553,6 +659,7 @@ def render_episode(payload, config, frames_dir):
                     add_impact_effects(m, beat["props"][slot], start, end, index)
         animate_camera(camera, beat, start, end)
         add_caption(camera, beat.get("caption", ""), start, end, m, index)
+        add_physics_callout(camera, beat, start, end, m, index)
 
     # Smooth easing keeps character/camera acting alive; collision keyframes
     # still pin the contact and rebound moments to explicit frames.
@@ -568,7 +675,7 @@ def render_episode(payload, config, frames_dir):
             except (AttributeError, TypeError):
                 pass
     scene.frame_set(1)
-    bpy.ops.render.render(animation=True)
+    render_frame_sequence(scene, frames_dir, resume=resume)
 
 
 def main():
@@ -578,12 +685,13 @@ def main():
     config = compile_episode(payload, fps=cli.fps)
     config["width"] = cli.width
     config["height"] = cli.height
+    config["samples"] = cli.samples
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
     with open("output/narration.txt", "w", encoding="utf-8") as handle:
         handle.write(config["narration"].strip() + "\n")
-    render_episode(payload, config, cli.frames_dir)
+    render_episode(payload, config, cli.frames_dir, resume=cli.resume)
 
 
 if __name__ == "__main__":

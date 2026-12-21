@@ -7,9 +7,10 @@ without installing Blender.
 from __future__ import annotations
 
 import math
+import copy
 
 ACTIONS = {"walk", "run", "jump", "fall", "push", "pull", "point", "think",
-           "throw", "catch", "brace", "react", "demonstrate"}
+           "throw", "catch", "brace", "react", "demonstrate", "celebrate", "stumble"}
 EMOTIONS = {"curious", "happy", "surprised", "worried", "confident", "angry",
             "afraid", "focused", "laughing"}
 SHOTS = {"wide", "medium", "close", "macro", "low_angle", "overhead", "over_shoulder"}
@@ -43,8 +44,8 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
         move = str(camera.get("move", "track")).lower()
         if shot not in SHOTS or move not in MOVES:
             raise ValueError(f"Scene {index + 1} has invalid camera direction")
-        actors = raw.get("actors", [])
-        props = raw.get("props", [])
+        actors = copy.deepcopy(raw.get("actors", []))
+        props = copy.deepcopy(raw.get("props", []))
         if not isinstance(actors, list) or not 1 <= len(actors) <= 2:
             raise ValueError(f"Scene {index + 1} needs 1-2 supported character roles")
         if not isinstance(props, list) or not 1 <= len(props) <= 2:
@@ -68,11 +69,19 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
         beat["actors"] = actors
         beat["props"] = props
         for actor in beat["actors"]:
-            actor["x"] = max(0.08, min(0.92, float(actor.get("x", 0.3))))
-            actor["scale"] = max(0.55, min(1.25, float(actor.get("scale", 1.0))))
+            actor_x = float(actor.get("x", 0.3))
+            actor_scale = float(actor.get("scale", 1.0))
+            if not math.isfinite(actor_x) or not math.isfinite(actor_scale):
+                raise ValueError(f"Scene {index + 1} actor position and scale must be finite")
+            actor["x"] = max(0.08, min(0.92, actor_x))
+            actor["scale"] = max(0.55, min(1.25, actor_scale))
         for prop in beat["props"]:
-            prop["x"] = max(0.08, min(0.92, float(prop.get("x", 0.65))))
-            prop["y"] = max(0.15, min(0.85, float(prop.get("y", 0.5))))
+            prop_x = float(prop.get("x", 0.65))
+            prop_y = float(prop.get("y", 0.5))
+            if not math.isfinite(prop_x) or not math.isfinite(prop_y):
+                raise ValueError(f"Scene {index + 1} prop position must be finite")
+            prop["x"] = max(0.08, min(0.92, prop_x))
+            prop["y"] = max(0.15, min(0.85, prop_y))
         clean.append(beat)
         total_seconds += duration
 
@@ -100,3 +109,19 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
         "total_frames": total_frames,
         "scenes": clean,
     }
+
+
+def bounce_peak_heights(beat_index, base_peaks=(2.65, 1.85, 1.30, 0.92, 0.66),
+                        height_retention=0.82):
+    """Return lower rebound heights as the same experiment progresses across beats.
+
+    Height retention is an authored visual parameter (not a universal material
+    constant); it keeps the teaching sequence visibly cumulative instead of
+    resetting every scene to the same first-bounce height.
+    """
+    if not isinstance(beat_index, int) or beat_index < 0:
+        raise ValueError("beat_index must be a non-negative integer")
+    retention = float(height_retention)
+    if not math.isfinite(retention) or not 0.0 < retention <= 1.0:
+        raise ValueError("height_retention must be in (0, 1]")
+    return [round(float(peak) * retention ** beat_index, 4) for peak in base_peaks]
