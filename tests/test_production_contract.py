@@ -24,8 +24,10 @@ def package_fixture():
     return {
         "schema_version":"1.0","episode_id":"pilot-bounce-001","topic":"Why bounces shrink",
         "target_audience":"people with no physics background","target_runtime_seconds":15,\n        "assets":[{"asset_id":"milo","version":"1.0","kind":"character"},\n                  {"asset_id":"ball","version":"1.0","kind":"prop"}],
+        "assets":[{"asset_id":"milo","version":"1.0","kind":"character"},
+                  {"asset_id":"ball","version":"1.0","kind":"prop"}],
         "science":{"learning_objective":"Explain why a bouncing ball loses mechanical energy",
-          "claims":[{"text":"Each bounce is lower because some mechanical energy transfers to surroundings",
+          "claims":[{"id":"claim-1","text":"Each bounce is lower because some mechanical energy transfers to surroundings",
                      "source_ids":["src1","src2"],"caveat":"Simplified demonstration; energy is conserved overall"}],
           "sources":[{"id":"src1","url":"https://www.physicsclassroom.com/example"},
                      {"id":"src2","url":"https://www.openstax.org/example"}]},
