@@ -264,6 +264,196 @@
               "type": "string",
               "pattern": "^.+@.+$"
             }
+          },
+          "visual_plan": {
+            "type": "object",
+            "required": [
+              "camera",
+              "actors",
+              "props"
+            ],
+            "properties": {
+              "camera": {
+                "type": "object",
+                "required": [
+                  "shot",
+                  "move",
+                  "focus"
+                ],
+                "properties": {
+                  "shot": {
+                    "enum": [
+                      "wide",
+                      "medium",
+                      "close",
+                      "macro",
+                      "low_angle",
+                      "overhead",
+                      "over_shoulder"
+                    ]
+                  },
+                  "move": {
+                    "enum": [
+                      "track",
+                      "push_in",
+                      "pull_out",
+                      "pan",
+                      "orbit",
+                      "crane",
+                      "tilt",
+                      "reveal",
+                      "follow"
+                    ]
+                  },
+                  "focus": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "actors": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "role",
+                    "action",
+                    "emotion"
+                  ],
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "action": {
+                      "enum": [
+                        "walk",
+                        "run",
+                        "jump",
+                        "fall",
+                        "push",
+                        "pull",
+                        "point",
+                        "think",
+                        "throw",
+                        "catch",
+                        "brace",
+                        "react",
+                        "demonstrate",
+                        "celebrate",
+                        "stumble"
+                      ]
+                    },
+                    "emotion": {
+                      "enum": [
+                        "curious",
+                        "happy",
+                        "surprised",
+                        "worried",
+                        "confident",
+                        "angry",
+                        "afraid",
+                        "focused",
+                        "laughing"
+                      ]
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "scale": {
+                      "type": "number",
+                      "minimum": 0.55,
+                      "maximum": 1.25
+                    }
+                  }
+                }
+              },
+              "props": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "motion"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "motion": {
+                      "enum": [
+                        "fall",
+                        "drop",
+                        "launch",
+                        "rise",
+                        "push",
+                        "roll",
+                        "travel",
+                        "bounce",
+                        "swing",
+                        "orbit",
+                        "hold"
+                      ]
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              },
+              "physics_visual": {
+                "enum": [
+                  "",
+                  "collision",
+                  "gravity",
+                  "energy"
+                ]
+              },
+              "physics": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "enum": [
+                      "vertical_bounce",
+                      "free_fall",
+                      "projectile_motion"
+                    ]
+                  },
+                  "drop_height_m": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "restitution": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gravity_m_s2": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "continuity_retention": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
           }
         }
       }
