@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           test -s output/narration.txt
           edge-tts --voice en-US-AndrewNeural --rate=+0% \
-            --text-file output/narration.txt --write-media output/narration.mp3 \
+            --file output/narration.txt --write-media output/narration.mp3 \
             --write-subtitles output/narration.vtt
           test -s output/narration.mp3
           test -s output/narration.vtt
