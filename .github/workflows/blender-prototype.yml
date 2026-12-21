@@ -27,7 +27,7 @@ jobs:
           python3 -m pytest -q tests/test_blender_story.py tests/test_blender_render_utils.py
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/bouncing_ball.json \
-            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24 --samples 4 --render-scale 0.6666667 --resume
+            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24 --samples 2 --render-scale 0.5 --resume
           python3 - <<'PY'
           import glob, json, os
           plan = json.load(open("output/storyboard.json", encoding="utf-8"))
@@ -74,14 +74,31 @@ jobs:
           assert 25 <= duration <= 40, f"Unexpected duration: {duration}"
           print(f"QA passed: {duration:.2f}s, 1080x1920, narration present")
           PY
-      - name: Create visual review contact sheet
-        run: python3 studio/blender/contact_sheet.py output/3d_frames output/contact-sheet.jpg
+      - name: Create visual review previews (even after a failed step)
+        if: always()
+        shell: bash
+        run: |
+          set -u
+          if compgen -G "output/3d_frames/frame_*.png" > /dev/null; then
+            python3 studio/blender/contact_sheet.py output/3d_frames output/contact-sheet.jpg
+            if [ ! -s output/blender-stickman-prototype.mp4 ]; then
+              ffmpeg -y -framerate 24 -start_number 1 -i output/3d_frames/frame_%04d.png \
+                -vf "scale=1080:1920:flags=lanczos,format=yuv420p" \
+                -c:v libx264 -preset veryfast -crf 21 -movflags +faststart \
+                output/blender-stickman-silent-preview.mp4
+            fi
+          else
+            echo "No rendered frames available; skipping visual previews."
+          fi
       - name: Upload review package
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: publishable-3d-stickman-review
+          if-no-files-found: warn
           path: |
             output/blender-stickman-prototype.mp4
+            output/blender-stickman-silent-preview.mp4
             output/contact-sheet.jpg
             output/storyboard.json
             output/narration.txt
