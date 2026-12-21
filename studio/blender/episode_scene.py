@@ -15,6 +15,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from story import compile_episode
+from render_utils import is_complete_png
 
 
 def args_from_cli():
@@ -505,6 +506,8 @@ def set_up_scene(config, frames_dir):
     # Lower PNG compression spends less CPU time per frame; disk usage is
     # temporary and the final H.264 encode remains compact.
     scene.render.image_settings.compression = 5
+    if hasattr(scene.render, "use_persistent_data"):
+        scene.render.use_persistent_data = True
     scene.render.film_transparent = False
     scene.render.filepath = os.path.join(frames_dir, "frame_")
     scene.world.color = (0.025, 0.035, 0.055)
@@ -525,22 +528,16 @@ def render_frame_sequence(scene, frames_dir, resume=False, progress_interval=12)
     print(f"RENDER_START frames={total} size={width}x{height}", flush=True)
     for frame in range(scene.frame_start, scene.frame_end + 1):
         path = os.path.join(frames_dir, f"frame_{frame:04d}.png")
-        if resume and os.path.isfile(path) and os.path.getsize(path) > 24:
-            with open(path, "rb") as image_file:
-                valid = image_file.read(8) == bytes((137, 80, 78, 71, 13, 10, 26, 10))
-            if valid:
-                skipped += 1
-            else:
-                os.remove(path)
+        if resume and is_complete_png(path, width, height):
+            skipped += 1
         else:
             if os.path.exists(path):
                 os.remove(path)
-        if not (resume and os.path.isfile(path) and os.path.getsize(path) > 24):
             scene.frame_set(frame)
             scene.render.filepath = path
             bpy.ops.render.render(write_still=True)
-            if not os.path.isfile(path) or os.path.getsize(path) <= 24:
-                raise RuntimeError(f"Frame {frame} was not written correctly: {path}")
+            if not is_complete_png(path, width, height):
+                raise RuntimeError(f"Frame {frame} failed PNG integrity/dimension validation: {path}")
             rendered += 1
         completed = rendered + skipped
         if completed == total or completed % max(1, progress_interval) == 0:
