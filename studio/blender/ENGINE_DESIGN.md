@@ -53,3 +53,10 @@ The render job no longer relies on Blender's opaque all-at-once animation render
 With `--resume`, a frame is reused only when its PNG signature, IHDR dimensions, and IEND trailer match the requested output. Invalid or partial files are removed and rerendered. The workflow then checks that every frame from 0001 through the storyboard's exact expected frame count exists before video encoding. This makes slow renders diagnosable and protects the final MP4 from silently missing frames.
 
 The 8-sample cloud preset is a speed-oriented starting point, not a claim that visual quality is unchanged. Review the first full-resolution render for noise, flicker, and fine-detail loss before promoting it.
+
+
+## Story continuity and acting refinements
+
+- Bounce peaks decay across successive beats, not just within a single shot. A cut to a new camera angle no longer resets the same ball to its original high rebound. The retention factor is an authored visual parameter and is explicitly not presented as a universal material constant.
+- Character performances now include subtle torso compression/release, timed blinks on held beats, and dedicated fall/stumble/pull/celebrate poses. High-alert surprise/fear reactions hold their eyes open.
+- These are authored animation curves, not a rigid-body simulation. Any episode-specific physical values still need science review and must agree with the narration.
