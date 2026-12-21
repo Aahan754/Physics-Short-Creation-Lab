@@ -24,6 +24,8 @@ def args_from_cli():
     parser.add_argument("--width", type=int, default=720)
     parser.add_argument("--height", type=int, default=1280)
     parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--samples", type=int, default=8,
+                        help="Eevee temporal samples; 8 is the fast cloud-render preset")
     return parser.parse_args(raw)
 
 
@@ -488,13 +490,18 @@ def set_up_scene(config, frames_dir):
         scene.render.engine = "BLENDER_EEVEE"
     else:
         raise RuntimeError(f"No supported Eevee engine: {sorted(engines)}")
+    samples = max(1, min(64, int(config.get("samples", 8))))
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 32
+        scene.eevee.taa_render_samples = samples
     scene.render.resolution_x = config["width"]
     scene.render.resolution_y = config["height"]
     scene.render.resolution_percentage = 100
     scene.render.fps = config["fps"]
     scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
+    # Lower PNG compression spends less CPU time per frame; disk usage is
+    # temporary and the final H.264 encode remains compact.
+    scene.render.image_settings.compression = 5
     scene.render.film_transparent = False
     scene.render.filepath = os.path.join(frames_dir, "frame_")
     scene.world.color = (0.025, 0.035, 0.055)
@@ -578,6 +585,7 @@ def main():
     config = compile_episode(payload, fps=cli.fps)
     config["width"] = cli.width
     config["height"] = cli.height
+    config["samples"] = cli.samples
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)
