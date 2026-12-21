@@ -238,6 +238,15 @@ def animate_character(rig, beat, start, end, index):
         scale=(scale, scale, scale))
     key(root, end, location=(x+travel, 0, 0), scale=(scale, scale, scale))
 
+    # A small torso compression/release gives actions weight without changing
+    # the deliberately simple stickman silhouette.
+    torso_base = (0.34, 0.24, 0.62)
+    key(torso, start, scale=torso_base)
+    key(torso, anticipation, scale=(0.35, 0.245, 0.59))
+    key(torso, action_frame, scale=(0.337, 0.238, 0.635))
+    key(torso, recovery, scale=(0.343, 0.242, 0.625))
+    key(torso, end, scale=torso_base)
+
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
     for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
