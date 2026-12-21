@@ -373,10 +373,19 @@ def add_impact_effects(m, prop, start, end, index):
 def camera_pose(shot, move, target, phase):
     distance = {"wide":13.5, "medium":10.5, "close":7.5, "macro":5.5,
                 "low_angle":10.0, "overhead":12.0, "over_shoulder":9.0}.get(shot, 10.5)
-    height = {"low_angle":1.2, "overhead":11.0, "wide":3.4, "macro":2.7, "close":3.0}.get(shot, 3.2)
+    height = {"low_angle":1.2, "overhead":13.0, "wide":3.4, "macro":2.7, "close":3.0}.get(shot, 3.2)
     drift = {"push_in":-1.2, "pull_out":1.5, "crane":-0.6, "orbit":0.7,
              "pan":0.8, "track":0.5, "follow":0.9, "reveal":-0.7}.get(move, 0.0)
-    return (target[0] + math.sin(phase*math.pi/2)*drift, -distance, height + target[2]*0.12)
+    if shot == "overhead":
+        return (target[0], target[1]-0.01, height)
+    if move == "orbit":
+        angle = -0.22 + phase*0.44
+        return (target[0] + distance*0.34*math.sin(angle),
+                target[1] - distance*math.cos(angle),
+                height + target[2]*0.12)
+    crane = drift*phase if move == "crane" else 0.0
+    return (target[0] + math.sin(phase*math.pi/2)*drift, -distance,
+            height + target[2]*0.12 + crane)
 
 
 def animate_camera(camera, beat, start, end):
