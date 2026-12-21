@@ -19,7 +19,10 @@ try:
 except ImportError:  # preflight must work before optional image tooling is needed
     Image = None
 
-from story import compile_episode
+try:
+    from .story import compile_episode
+except ImportError:  # direct script execution from studio/blender
+    from story import compile_episode
 
 
 def _normalise(text: object) -> str:
