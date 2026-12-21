@@ -70,3 +70,14 @@ jobs:
           assert 2.5 <= duration <= 3.5, duration
           print(f"Blender runtime smoke test passed: {duration:.2f}s, 270x480")
           PY
+      - name: Build canonical manifest and validate Blender integration
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
+        run: |
+          set -euo pipefail
+          python3 -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile preview --output output/ci-render-plan.json
+          blender --background --python studio/blender/manifest_runner.py -- \
+            --episode studio/production/examples/bouncing_ball.episode.json \
+            --manifest output/ci-render-plan.json --output output/ci-manifest-dry-run --dry-run
