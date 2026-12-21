@@ -37,15 +37,15 @@ jobs:
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/smoke.json \
             --frames-dir output/style-ab/frames-2.5d \
-            --width "${ inputs.width }" --height "$(( ${ inputs.width } * 16 / 9 ))" \
-            --fps "${ inputs.fps }" --character-style 2.5d --samples 12
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --fps "${{ inputs.fps }}" --character-style 2.5d --samples 12
           python3 -m studio.blender.visual_qa \
             --frames-dir output/style-ab/frames-2.5d \
-            --width "${ inputs.width }" --height "$(( ${ inputs.width } * 16 / 9 ))" \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
             --output output/style-ab/qa-2.5d.json
           python3 studio/blender/contact_sheet.py \
             output/style-ab/frames-2.5d output/style-ab/contact-2.5d.jpg
-          ffmpeg -y -framerate "${ inputs.fps }" -start_number 1 \
+          ffmpeg -y -framerate "${{ inputs.fps }}" -start_number 1 \
             -i output/style-ab/frames-2.5d/frame_%04d.png \
             -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
             output/style-ab/preview-2.5d.mp4
@@ -55,15 +55,15 @@ jobs:
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/smoke.json \
             --frames-dir output/style-ab/frames-3d \
-            --width "${ inputs.width }" --height "$(( ${ inputs.width } * 16 / 9 ))" \
-            --fps "${ inputs.fps }" --character-style 3d --samples 12
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --fps "${{ inputs.fps }}" --character-style 3d --samples 12
           python3 -m studio.blender.visual_qa \
             --frames-dir output/style-ab/frames-3d \
-            --width "${ inputs.width }" --height "$(( ${ inputs.width } * 16 / 9 ))" \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
             --output output/style-ab/qa-3d.json
           python3 studio/blender/contact_sheet.py \
             output/style-ab/frames-3d output/style-ab/contact-3d.jpg
-          ffmpeg -y -framerate "${ inputs.fps }" -start_number 1 \
+          ffmpeg -y -framerate "${{ inputs.fps }}" -start_number 1 \
             -i output/style-ab/frames-3d/frame_%04d.png \
             -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
             output/style-ab/preview-3d.mp4
