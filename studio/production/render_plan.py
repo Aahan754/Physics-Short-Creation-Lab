@@ -76,8 +76,75 @@ def build_render_plan(package: dict[str, Any], profile: str = "preview") -> dict
     return plan
 
 
+
+def validate_render_plan(plan: dict[str, Any]) -> list[str]:
+    """Verify manifest integrity and reject unsafe or inconsistent shot tasks."""
+    if not isinstance(plan, dict):
+        return ["Render plan root must be an object"]
+    errors: list[str] = []
+    required = {"manifest_schema_version", "status", "episode_id", "episode_fingerprint_sha256",
+                "runtime_seconds", "total_frames", "frame_numbering", "profile",
+                "render_settings", "shots", "delivery_gates", "render_plan_sha256"}
+    missing = sorted(required - plan.keys())
+    if missing:
+        return ["Missing render plan fields: " + ", ".join(missing)]
+    if plan["manifest_schema_version"] != "1.0":
+        errors.append("Unsupported render manifest schema version")
+    if plan["status"] != "planned_not_rendered":
+        errors.append("Render plan status must remain planned_not_rendered")
+    if plan["profile"] not in PROFILES:
+        errors.append("Render plan has an unknown profile")
+    if not isinstance(plan["total_frames"], int) or isinstance(plan["total_frames"], bool) or plan["total_frames"] <= 0:
+        errors.append("total_frames must be a positive integer")
+    shots = plan["shots"]
+    if not isinstance(shots, list) or not shots:
+        errors.append("Render plan must contain shot tasks")
+        shots = []
+    expected_start = 1
+    seen: set[str] = set()
+    for index, shot in enumerate(shots):
+        if not isinstance(shot, dict):
+            errors.append(f"shots[{index}] must be an object")
+            continue
+        shot_id = shot.get("shot_id")
+        if not isinstance(shot_id, str) or not shot_id or shot_id in seen or "/" in shot_id or "\\\\" in shot_id or shot_id in {".", ".."}:
+            errors.append(f"shots[{index}] has an invalid or duplicate shot_id")
+        else:
+            seen.add(shot_id)
+        start, end, count = shot.get("frame_start"), shot.get("frame_end_exclusive"), shot.get("frame_count")
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in (start, end, count)):
+            errors.append(f"shots[{index}] frame range values must be integers")
+            continue
+        if start != expected_start or end <= start or count != end - start:
+            errors.append(f"shots[{index}] has a gap, overlap, or inconsistent frame_count")
+        expected_start = end
+        if shot.get("output_dir") != f"shots/{shot_id}":
+            errors.append(f"shots[{index}] output_dir must be the safe shot-relative path")
+        if shot.get("filename_pattern") != "frame_{frame:06d}.png":
+            errors.append(f"shots[{index}] has an unsupported frame filename pattern")
+        refs = shot.get("asset_refs")
+        if not isinstance(refs, list) or not refs or refs != sorted(set(refs)):
+            errors.append(f"shots[{index}] asset_refs must be a non-empty sorted unique list")
+    if isinstance(plan["total_frames"], int) and expected_start != plan["total_frames"] + 1:
+        errors.append("Shot tasks do not cover total_frames exactly")
+    gates = plan["delivery_gates"]
+    if not isinstance(gates, dict) or gates.get("publishing_authorized") is not False:
+        errors.append("Publishing must remain explicitly unauthorized in a render plan")
+    claimed_hash = plan.get("render_plan_sha256")
+    unhashed = dict(plan)
+    unhashed.pop("render_plan_sha256", None)
+    canonical = json.dumps(unhashed, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    actual_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    if claimed_hash != actual_hash:
+        errors.append("Render plan fingerprint mismatch; manifest may have been modified")
+    return errors
+
+
 def write_render_plan(plan: dict[str, Any], destination: str | Path) -> Path:
     """Atomically write a complete manifest; never leave a partial JSON file."""
+    errors = validate_render_plan(plan)
+    if errors:
+        raise ValueError("Render plan validation failed:\\n- " + "\\n- ".join(errors))
     target = Path(destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".tmp")
