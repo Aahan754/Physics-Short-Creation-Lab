@@ -274,10 +274,17 @@ def animate_character(rig, beat, start, end, index):
 
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
-    for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
-                         (head_action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
+    prop_x = (float(beat["props"][0].get("x", 0.65)) - 0.5) * 5.0 if beat.get("props") else x + 0.5
+    gaze_turn = max(-0.18, min(0.18, (prop_x - x) * 0.055))
+    for frame, angle, gaze in (
+        (start, 0.0, 0.0),
+        (anticipation, head_tilt*0.35, gaze_turn*0.45),
+        (head_action_frame, head_tilt, gaze_turn),
+        (recovery, -head_tilt*0.25, gaze_turn*0.35),
+        (end, 0.0, 0.0),
+    ):
         key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == head_action_frame else 0)))
-        head.rotation_euler = (angle, 0, 0)
+        head.rotation_euler = (angle, 0, gaze)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
 
     for pivot, elbow_control, side in rig["arms"]:
