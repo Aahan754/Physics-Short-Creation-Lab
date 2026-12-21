@@ -37,15 +37,17 @@ jobs:
           set -euo pipefail
           test -s output/narration.txt
           edge-tts --voice en-US-AndrewNeural --rate=+0% \
-            --text-file output/narration.txt --write-media output/narration.mp3
+            --text-file output/narration.txt --write-media output/narration.mp3 \
+            --write-subtitles output/narration.vtt
           test -s output/narration.mp3
+          test -s output/narration.vtt
       - name: Encode and quality-check vertical MP4
         shell: bash
         run: |
           set -euo pipefail
           ffmpeg -y -framerate 24 -start_number 1 -i output/3d_frames/frame_%04d.png \
             -i output/narration.mp3 \
-            -vf "scale=1080:1920:flags=lanczos,format=yuv420p" \
+            -vf "scale=1080:1920:flags=lanczos,subtitles=output/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=170',format=yuv420p" \
             -c:v libx264 -preset veryfast -crf 19 \
             -c:a aac -b:a 192k -shortest -movflags +faststart \
             output/blender-stickman-prototype.mp4
@@ -74,5 +76,6 @@ jobs:
             output/storyboard.json
             output/narration.txt
             output/narration.mp3
+            output/narration.vtt
             output/ffprobe.json
           retention-days: 14
