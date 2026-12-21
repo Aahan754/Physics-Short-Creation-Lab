@@ -49,7 +49,7 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
             domains = set()
             for i, source in enumerate(sources):
                 url = source.get("url", "") if isinstance(source, dict) else ""
-                match = re.match(r"https?://([^/]+)", url)
+                match = re.match(r"https?://([^/]+)", url) if isinstance(url, str) else None
                 if not match:
                     errors.append(f"science.sources[{i}] needs an http(s) URL")
                 else:
@@ -64,7 +64,7 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
                     continue
                 if not isinstance(claim.get("source_ids"), list) or not claim["source_ids"]:
                     errors.append(f"science.claims[{i}] needs source_ids")
-                elif any(source_id not in known_source_ids for source_id in claim["source_ids"]):
+                elif any(not isinstance(source_id, str) or source_id not in known_source_ids for source_id in claim["source_ids"]):
                     errors.append(f"science.claims[{i}] references an unknown source_id")
                 if not nonempty(claim.get("caveat", "")):
                     errors.append(f"science.claims[{i}] needs a caveat or 'none'")
@@ -79,7 +79,7 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
         if not isinstance(beats, list) or len(beats) < 5:
             errors.append("editorial.beats needs at least five beats")
         elif nonempty(narration):
-            beat_ids = [b.get("id") for b in beats if isinstance(b, dict)]
+            beat_ids = [b.get("id") for b in beats if isinstance(b, dict) and isinstance(b.get("id"), str)]
             if len(beat_ids) != len(set(beat_ids)):
                 errors.append("editorial beat IDs must be unique")
             for i, beat in enumerate(beats):
@@ -114,7 +114,7 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
                 errors.append(f"shots[{i}] must be an object")
                 continue
             sid = shot.get("id")
-            if not nonempty(sid) or sid in ids:
+            if not isinstance(sid, str) or not nonempty(sid) or sid in ids:
                 errors.append(f"shots[{i}].id must be unique and non-empty")
             else:
                 ids.add(sid)
@@ -131,14 +131,14 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
             if not isinstance(shot.get("asset_refs"), list) or not shot["asset_refs"]:
                 errors.append(f"shots[{i}] needs asset_refs")
         if isinstance(editorial, dict) and isinstance(editorial.get("beats"), list):
-            known_beats = {b.get("id") for b in editorial["beats"] if isinstance(b, dict)}
+            known_beats = {b.get("id") for b in editorial["beats"] if isinstance(b, dict) and isinstance(b.get("id"), str)}
             for i, shot in enumerate(shots):
                 if isinstance(shot, dict) and shot.get("beat_id") not in known_beats:
                     errors.append(f"shots[{i}] references unknown beat")
             for i, beat in enumerate(editorial["beats"]):
                 if isinstance(beat, dict):
                     for sid in beat.get("shot_ids", []):
-                        if sid not in ids:
+                        if not isinstance(sid, str) or sid not in ids:
                             errors.append(f"editorial.beats[{i}] references unknown shot {sid!r}")
     return errors
 
