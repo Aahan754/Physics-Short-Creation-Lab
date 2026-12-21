@@ -90,6 +90,13 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
     if "hook" not in purposes or "reveal" not in purposes or "payoff" not in purposes:
         raise ValueError("Episode must contain hook, reveal, and payoff beats")
 
+    episode_physics = payload.get("physics")
+    if episode_physics is not None and not isinstance(episode_physics, dict):
+        raise ValueError("episode physics must be an object")
+    if episode_physics is not None:
+        for beat in clean:
+            beat["physics"] = copy.deepcopy(episode_physics)
+
     total_frames = max(1, round(total_seconds * fps))
     cursor = 1
     elapsed = 0.0

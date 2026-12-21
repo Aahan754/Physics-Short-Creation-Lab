@@ -1,0 +1,64 @@
+name: Canonical Production Episode (Shot Manifest)
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Render profile
+        required: true
+        type: choice
+        options: [preview, final]
+        default: preview
+permissions:
+  contents: read
+jobs:
+  render-canonical-episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
+          blender --version
+      - name: Build deterministic render manifest
+        run: |
+          mkdir -p output
+          python3 -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile "${{ inputs.profile }}" --output output/render-plan.json
+          python3 -m json.tool output/render-plan.json > /dev/null
+      - name: Render canonical shot tasks in Blender
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
+        run: |
+          set -euo pipefail
+          blender --background --python studio/blender/manifest_runner.py -- \
+            --episode studio/production/examples/bouncing_ball.episode.json \
+            --manifest output/render-plan.json --output output/production-shots --resume
+      - name: Verify every planned shot frame
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          plan = json.load(open("output/render-plan.json", encoding="utf-8"))
+          root = Path("output/production-shots")
+          for shot in plan["shots"]:
+              folder = root / shot["output_dir"]
+              expected = [folder / f"frame_{n:06d}.png" for n in range(shot["frame_start"], shot["frame_end_exclusive"])]
+              missing = [str(p) for p in expected if not p.is_file() or p.stat().st_size < 64]
+              if missing:
+                  raise SystemExit(f"{shot['shot_id']} missing/corrupt frames: {missing[:5]}")
+              print(f"SHOT_QA_PASS {shot['shot_id']} frames={len(expected)}")
+          print(f"MANIFEST_QA_PASS shots={len(plan['shots'])} frames={plan['total_frames']}")
+          PY
+      - name: Upload shot render review package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-shot-render-${{ inputs.profile }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            output/render-plan.json
+            output/production-shots/**

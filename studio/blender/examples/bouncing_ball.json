@@ -1,5 +1,6 @@
 {
   "title": "WHY DOES EVERY BOUNCE GET SMALLER?",
+  "physics": {"model":"vertical_bounce","drop_height_m":2.65,"restitution":0.84,"gravity_m_s2":9.81,"continuity_retention":0.82},
   "narration": "Milo drops a ball. It hits the floor… and springs back up. But look closely. Each bounce is smaller. Did gravity get weaker? Nope. Watch what happens at the moment of impact. The ball squashes against the floor, then springs back. But it doesn't get all its energy back. Some spreads into sound, heat, and the floor itself. That is why the next bounce is lower. The ball isn't forgetting how to bounce. It's sharing energy with everything it touches.",
   "scenes": [
     {

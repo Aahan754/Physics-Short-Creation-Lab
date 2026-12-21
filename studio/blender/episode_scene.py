@@ -16,6 +16,9 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from story import compile_episode, bounce_peak_heights
 from render_utils import is_complete_png
+from physics_models import bounce_series
+from shot_director import SHOT_PROFILES, build_shot_plan
+from puppet_2_5d import build_character as build_25d_character, animate_character as animate_25d_character
 
 
 def args_from_cli():
@@ -30,6 +33,7 @@ def args_from_cli():
                         help="Eevee temporal samples; lower values trade some antialiasing for speed")
     parser.add_argument("--render-scale", type=float, default=1.0,
                         help="Internal render scale; final encoding can upscale to delivery size")
+    parser.add_argument("--character-style", choices=("2.5d", "3d"), default="2.5d", help="Graphic articulated puppet or legacy full-3D character")
     parser.add_argument("--resume", action="store_true",
                         help="Skip existing non-empty frame images")
     return parser.parse_args(raw)
@@ -155,7 +159,7 @@ def build_environment(m):
     return floor, wall
 
 
-def build_character(role, x, m, variant="milo"):
+def build_3d_character(role, x, m, variant="milo"):
     """Reusable graphic stickman: oversized head, slim capsule limbs, signature outfit."""
     before = set(bpy.data.objects)
     root = empty(f"{role} | root", (x, 0, 0))
@@ -232,7 +236,7 @@ def build_character(role, x, m, variant="milo"):
             "objects": created, "role": role}
 
 
-def animate_character(rig, beat, start, end, index):
+def animate_3d_character(rig, beat, start, end, index):
     root, torso, head = rig["root"], rig["torso"], rig["head"]
     actor = beat["actors"][0]
     action = str(actor.get("action", "react"))
@@ -362,6 +366,18 @@ def animate_character(rig, beat, start, end, index):
         key(brow, end, location=(side*0.20,-0.565,0.22))
 
 
+def build_character(role, x, m, variant="milo", style="2.5d"):
+    if style == "2.5d":
+        return build_25d_character(role, x, m, variant)
+    return build_3d_character(role, x, m, variant)
+
+
+def animate_character(rig, beat, start, end, index):
+    if rig.get("style") == "2.5d":
+        return animate_25d_character(rig, beat, start, end, index)
+    return animate_3d_character(rig, beat, start, end, index)
+
+
 def build_physics_prop(m, kind, name):
     if kind in ("ball", "bounce", "collision", "gravity", "energy", "inertia", "air_resistance", "buoyancy"):
         obj = uv_sphere(name, (0, 0, 0), (0.36, 0.36, 0.36), m["orange"], 32)
@@ -395,7 +411,17 @@ def animate_prop(obj, beat, start, end, index):
         # Each cycle has a visible floor contact and a lower rebound peak.
         # Each later story beat starts lower: the same experiment must not reset
         # to a full-height bounce every time the camera cuts.
-        peaks = bounce_peak_heights(index)
+        physics = beat.get("physics", {})
+        if physics.get("model") == "vertical_bounce":
+            base_height = float(physics.get("drop_height_m", 2.65))
+            continuity = float(physics.get("continuity_retention", 0.82))
+            restitution = float(physics.get("restitution", 0.84))
+            gravity = float(physics.get("gravity_m_s2", 9.81))
+            model = bounce_series(base_height * continuity ** index, restitution, bounces=5, gravity=gravity)
+            rows = model["bounces"]
+            peaks = [rows[0]["drop_height_m"]] + [row["next_peak_height_m"] for row in rows[:-1]]
+        else:
+            peaks = bounce_peak_heights(index)
         contacts = []
         for n, peak in enumerate(peaks):
             peak_frame = start + round((duration-1) * n / len(peaks))
@@ -485,9 +511,9 @@ def add_impact_effects(m, prop, start, end, index):
 
 
 def camera_pose(shot, move, target, phase):
-    distance = {"wide":13.5, "medium":10.5, "close":7.5, "macro":5.5,
-                "low_angle":10.0, "overhead":12.0, "over_shoulder":9.0}.get(shot, 10.5)
-    height = {"low_angle":1.2, "overhead":13.0, "wide":3.4, "macro":2.7, "close":3.0}.get(shot, 3.2)
+    profile = SHOT_PROFILES.get(shot, SHOT_PROFILES["medium"])
+    distance = profile["camera_distance"]
+    height = 13.0 if shot == "overhead" else profile["target_height"] + 1.5
     drift = {"push_in":-1.2, "pull_out":1.5, "crane":-0.6, "orbit":0.7,
              "pan":0.8, "track":0.5, "follow":0.9, "reveal":-0.7}.get(move, 0.0)
     if shot == "overhead":
@@ -517,8 +543,9 @@ def animate_camera(camera, beat, start, end):
         target_x = sum(actor_xs) / max(1, len(actor_xs))
     target = (target_x, 0, 1.75 if shot not in ("macro","close") else 1.2)
     # Portrait composite shots widen to contain every teaching subject.
-    framing = {"wide":5.2,"medium":4.1,"close":3.0,"macro":2.2,
-               "low_angle":4.3,"overhead":5.0,"over_shoulder":3.8}.get(shot,4.1)
+    profile = SHOT_PROFILES[shot]
+    framing = profile["ortho_scale"]
+    camera.data.lens = profile["lens_mm"]
     if focus == "full_demo":
         points = actor_xs + prop_xs
         spread = max(points) - min(points) if len(points) > 1 else 0.0
@@ -610,9 +637,9 @@ def set_up_scene(config, frames_dir):
         "metal": mat("Set | dark metal", (0.055, 0.075, 0.09), 0.28, 0.7),
     }
     build_environment(m)
-    hero = build_character("Milo", -1.5, m, "milo")
+    hero = build_character("Milo", -1.5, m, "milo", config.get("character_style", "2.5d"))
     # Nova is available to scenes that request a second actor; she stays hidden otherwise.
-    nova = build_character("Nova", 1.8, m, "nova")
+    nova = build_character("Nova", 1.8, m, "nova", config.get("character_style", "2.5d"))
     for obj in nova["objects"]:
         obj.hide_render = True
 
@@ -695,6 +722,10 @@ def render_frame_sequence(scene, frames_dir, resume=False, progress_interval=12)
 def render_episode(payload, config, frames_dir, resume=False):
     os.makedirs(frames_dir, exist_ok=True)
     scene, camera, hero, nova, m = set_up_scene(config, frames_dir)
+    # Validate the full explicit camera grammar before keyframing.
+    shot_plan = build_shot_plan(config["scenes"], fps=config["fps"])
+    with open(os.path.join(os.path.dirname(frames_dir) or ".", "shot-plan.json"), "w", encoding="utf-8") as handle:
+        json.dump(shot_plan, handle, indent=2)
     # Continuous prop slots preserve screen-space and causal continuity.
     prop_groups = []
     prop_slots = max(len(beat["props"]) for beat in config["scenes"])
@@ -768,6 +799,7 @@ def main():
     config["height"] = cli.height
     config["samples"] = cli.samples
     config["render_scale"] = cli.render_scale
+    config["character_style"] = cli.character_style
     os.makedirs("output", exist_ok=True)
     with open("output/storyboard.json", "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=2)

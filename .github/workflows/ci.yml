@@ -24,6 +24,11 @@ jobs:
         run: python -m compileall -q studio tests
       - name: Run unit tests
         run: python -m pytest -q
+      - name: Preflight canonical episode and build render manifest
+        run: |
+          mkdir -p output
+          python -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile preview --output output/bouncing-ball-render-plan.json
+          python -m json.tool output/bouncing-ball-render-plan.json > /dev/null
 
 
   blender-smoke:
@@ -34,7 +39,7 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
+          sudo apt-get install -y blender ffmpeg python3-pil libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
           blender --version
       - name: Render a 3-second real Blender smoke test
         shell: bash
@@ -46,12 +51,13 @@ jobs:
           mkdir -p output/blender-smoke
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/smoke.json \
-            --frames-dir output/blender-smoke --width 270 --height 480 --fps 12
+            --frames-dir output/blender-smoke --width 270 --height 480 --fps 12 --character-style 2.5d
           count="$(find output/blender-smoke -maxdepth 1 -name 'frame_*.png' | wc -l)"
           if [ "$count" -lt 30 ]; then
             echo "Blender smoke test expected at least 30 frames; got $count"
             exit 1
           fi
+          python3 -m studio.blender.visual_qa --frames-dir output/blender-smoke --width 270 --height 480 --output output/blender-smoke-visual-qa.json
           ffmpeg -y -framerate 12 -start_number 1 -i output/blender-smoke/frame_%04d.png \
             -c:v libx264 -preset ultrafast -pix_fmt yuv420p output/blender-smoke.mp4
           ffprobe -v error -show_entries format=duration:stream=width,height \
@@ -65,3 +71,14 @@ jobs:
           assert 2.5 <= duration <= 3.5, duration
           print(f"Blender runtime smoke test passed: {duration:.2f}s, 270x480")
           PY
+      - name: Build canonical manifest and validate Blender integration
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
+        run: |
+          set -euo pipefail
+          python3 -m studio.production.render_plan studio/production/examples/bouncing_ball.episode.json --profile preview --output output/ci-render-plan.json
+          blender --background --python studio/blender/manifest_runner.py -- \
+            --episode studio/production/examples/bouncing_ball.episode.json \
+            --manifest output/ci-render-plan.json --output output/ci-manifest-dry-run --dry-run

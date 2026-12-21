@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Physics Shorts canonical episode package",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "episode_id",
+    "topic",
+    "target_audience",
+    "target_runtime_seconds",
+    "science",
+    "editorial",
+    "cast",
+    "shots",
+    "assets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "episode_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_audience": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_runtime_seconds": {
+      "type": "number",
+      "minimum": 15,
+      "maximum": 180
+    },
+    "science": {
+      "type": "object",
+      "required": [
+        "learning_objective",
+        "claims",
+        "sources"
+      ],
+      "properties": {
+        "learning_objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claims": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "text",
+              "source_ids",
+              "caveat"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "caveat": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "url"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
+          }
+        }
+      }
+    },
+    "editorial": {
+      "type": "object",
+      "required": [
+        "narration",
+        "beats"
+      ],
+      "properties": {
+        "narration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "beats": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "purpose",
+              "narration_line",
+              "audience_question",
+              "actor_intention",
+              "action",
+              "visual_proof",
+              "change_by_end",
+              "shot_ids",
+              "claim_ids"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "purpose": {
+                "type": "string",
+                "minLength": 1
+              },
+              "narration_line": {
+                "type": "string",
+                "minLength": 1
+              },
+              "audience_question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "actor_intention": {
+                "type": "string",
+                "minLength": 1
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1
+              },
+              "visual_proof": {
+                "type": "string",
+                "minLength": 1
+              },
+              "change_by_end": {
+                "type": "string",
+                "minLength": 1
+              },
+              "shot_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claim_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "cast": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "version",
+          "role"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "beat_id",
+          "start_frame",
+          "end_frame",
+          "camera_intent",
+          "focus_target",
+          "blocking_action",
+          "physics_model",
+          "asset_refs",
+          "visual_plan"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "beat_id": {
+            "type": "string"
+          },
+          "start_frame": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end_frame": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "camera_intent": {
+            "type": "string"
+          },
+          "focus_target": {
+            "type": "string"
+          },
+          "blocking_action": {
+            "type": "string"
+          },
+          "physics_model": {
+            "type": "string"
+          },
+          "asset_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^.+@.+$"
+            }
+          },
+          "visual_plan": {
+            "type": "object",
+            "required": [
+              "camera",
+              "actors",
+              "props"
+            ],
+            "properties": {
+              "camera": {
+                "type": "object",
+                "required": [
+                  "shot",
+                  "move",
+                  "focus"
+                ],
+                "properties": {
+                  "shot": {
+                    "enum": [
+                      "wide",
+                      "medium",
+                      "close",
+                      "macro",
+                      "low_angle",
+                      "overhead",
+                      "over_shoulder"
+                    ]
+                  },
+                  "move": {
+                    "enum": [
+                      "track",
+                      "push_in",
+                      "pull_out",
+                      "pan",
+                      "orbit",
+                      "crane",
+                      "tilt",
+                      "reveal",
+                      "follow"
+                    ]
+                  },
+                  "focus": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "actors": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "role",
+                    "action",
+                    "emotion"
+                  ],
+                  "properties": {
+                    "role": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "action": {
+                      "enum": [
+                        "walk",
+                        "run",
+                        "jump",
+                        "fall",
+                        "push",
+                        "pull",
+                        "point",
+                        "think",
+                        "throw",
+                        "catch",
+                        "brace",
+                        "react",
+                        "demonstrate",
+                        "celebrate",
+                        "stumble"
+                      ]
+                    },
+                    "emotion": {
+                      "enum": [
+                        "curious",
+                        "happy",
+                        "surprised",
+                        "worried",
+                        "confident",
+                        "angry",
+                        "afraid",
+                        "focused",
+                        "laughing"
+                      ]
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "scale": {
+                      "type": "number",
+                      "minimum": 0.55,
+                      "maximum": 1.25
+                    }
+                  }
+                }
+              },
+              "props": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "motion"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "motion": {
+                      "enum": [
+                        "fall",
+                        "drop",
+                        "launch",
+                        "rise",
+                        "push",
+                        "roll",
+                        "travel",
+                        "bounce",
+                        "swing",
+                        "orbit",
+                        "hold"
+                      ]
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              },
+              "physics_visual": {
+                "enum": [
+                  "",
+                  "collision",
+                  "gravity",
+                  "energy"
+                ]
+              },
+              "physics": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "enum": [
+                      "vertical_bounce",
+                      "free_fall",
+                      "projectile_motion"
+                    ]
+                  },
+                  "drop_height_m": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "restitution": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "gravity_m_s2": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "continuity_retention": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 12,
+      "maximum": 60,
+      "default": 24
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "version",
+          "kind"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
