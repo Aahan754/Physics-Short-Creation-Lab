@@ -1,0 +1,33 @@
+{
+  "title": "BLENDER ENGINE SMOKE TEST",
+  "narration": "A ball falls. It hits the floor. Milo reacts.",
+  "scenes": [
+    {
+      "story_purpose": "hook", "seconds": 1,
+      "narration_line": "A ball falls.",
+      "visual_proof": "A ball drops into frame beside Milo.",
+      "caption": "THE DROP",
+      "actors": [{"role":"milo","action":"react","emotion":"surprised","x":0.28,"scale":1.0}],
+      "props": [{"kind":"ball","motion":"fall","x":0.68,"y":0.4}],
+      "camera": {"shot":"wide","move":"crane","focus":"ball"}
+    },
+    {
+      "story_purpose": "reveal", "seconds": 1,
+      "narration_line": "It hits the floor.",
+      "visual_proof": "The ball compresses at the floor and rebounds.",
+      "caption": "IMPACT",
+      "actors": [{"role":"milo","action":"point","emotion":"focused","x":0.28,"scale":1.0}],
+      "props": [{"kind":"ball","motion":"bounce","x":0.68,"y":0.6}],
+      "camera": {"shot":"close","move":"push_in","focus":"impact"}
+    },
+    {
+      "story_purpose": "payoff", "seconds": 1,
+      "narration_line": "Milo reacts.",
+      "visual_proof": "Milo catches the ball and smiles.",
+      "caption": "THE REACTION",
+      "actors": [{"role":"milo","action":"catch","emotion":"happy","x":0.28,"scale":1.0}],
+      "props": [{"kind":"ball","motion":"roll","x":0.68,"y":0.6}],
+      "camera": {"shot":"medium","move":"pull_out","focus":"milo"}
+    }
+  ]
+}
