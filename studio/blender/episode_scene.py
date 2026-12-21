@@ -329,7 +329,7 @@ def animate_character(rig, beat, start, end, index):
 
 def build_physics_prop(m, kind, name):
     if kind in ("ball", "bounce", "collision", "gravity", "energy", "inertia", "air_resistance", "buoyancy"):
-        obj = uv_sphere(name, (0, 0, 0), (0.36, 0.36, 0.36), m["orange"], 48)
+        obj = uv_sphere(name, (0, 0, 0), (0.36, 0.36, 0.36), m["orange"], 32)
         # Thin seam makes rotation readable in close shots.
         bpy.ops.mesh.primitive_torus_add(major_radius=0.29, minor_radius=0.018, major_segments=32, minor_segments=8)
         seam = bpy.context.object
