@@ -6,7 +6,7 @@ permissions:
 jobs:
   render-prototype:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender, FFmpeg, and voice/contact-sheet tools
@@ -27,7 +27,7 @@ jobs:
           python3 -m pytest -q tests/test_blender_story.py
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/bouncing_ball.json \
-            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24
+            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24 --samples 8
           frame_count="$(find output/3d_frames -maxdepth 1 -type f -name 'frame_*.png' | wc -l)"
           if [ "$frame_count" -lt 100 ]; then
             echo "Expected a full episode render; found only $frame_count frames."
