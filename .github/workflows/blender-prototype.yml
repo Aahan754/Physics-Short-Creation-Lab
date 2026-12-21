@@ -51,14 +51,14 @@ jobs:
             --write-subtitles output/narration.vtt
           test -s output/narration.mp3
           test -s output/narration.vtt
-      - name: Encode and quality-check vertical MP4
+      - name: Encode, gently denoise, upscale, and quality-check vertical MP4
         shell: bash
         run: |
           set -euo pipefail
           ffmpeg -y -framerate 24 -start_number 1 -i output/3d_frames/frame_%04d.png \
             -i output/narration.mp3 \
-            -vf "scale=1080:1920:flags=lanczos,subtitles=output/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=170',format=yuv420p" \
-            -c:v libx264 -preset veryfast -crf 19 \
+            -vf "hqdn3d=1.0:1.0:2.0:2.0,scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:5:5:0.0,subtitles=output/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=170',format=yuv420p" \
+            -c:v libx264 -preset veryfast -crf 18 \
             -c:a aac -b:a 192k -shortest -movflags +faststart \
             output/blender-stickman-prototype.mp4
           ffprobe -v error -show_entries format=duration:stream=codec_type,width,height \
@@ -83,8 +83,8 @@ jobs:
             python3 studio/blender/contact_sheet.py output/3d_frames output/contact-sheet.jpg
             if [ ! -s output/blender-stickman-prototype.mp4 ]; then
               ffmpeg -y -framerate 24 -start_number 1 -i output/3d_frames/frame_%04d.png \
-                -vf "scale=1080:1920:flags=lanczos,format=yuv420p" \
-                -c:v libx264 -preset veryfast -crf 21 -movflags +faststart \
+                -vf "hqdn3d=1.0:1.0:2.0:2.0,scale=1080:1920:flags=lanczos,unsharp=5:5:0.25:5:5:0.0,format=yuv420p" \
+                -c:v libx264 -preset veryfast -crf 19 -movflags +faststart \
                 output/blender-stickman-silent-preview.mp4
             fi
           else
