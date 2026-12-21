@@ -169,23 +169,28 @@ def build_character(role, x, m, variant="milo"):
     head = uv_sphere(f"{role} | oversized head", (0, 0, 2.58), (0.61, 0.53, 0.62), skin)
     head.parent = root
     hair = uv_sphere(f"{role} | signature hair cap", (0, 0.035, 2.99), (0.62, 0.54, 0.25), hairmat)
-    hair.parent = root
+    hair.parent = head
+    hair.location = (0, 0.035, 0.41)
     # Swept fringe makes the head recognizable in silhouette.
     fringe = uv_sphere(f"{role} | hair swoop", (0.28, -0.34, 2.93), (0.31, 0.22, 0.16), hairmat)
     fringe.rotation_euler[1] = -0.22
-    fringe.parent = root
+    fringe.parent = head
+    fringe.location = (0.28, -0.34, 0.35)
     # Facial features face the camera at negative Y.
     eyes = []
     brows = []
     for side in (-1, 1):
         eye = uv_sphere(f"{role} | eye", (side * 0.20, -0.555, 2.64), (0.068, 0.045, 0.095), m["ink"], 24)
-        eye.parent = root
+        eye.parent = head
+        eye.location = (side * 0.20, -0.555, 0.06)
         eyes.append(eye)
         brow = rounded_cube(f"{role} | expressive brow", (side * 0.20, -0.565, 2.80), (0.18, 0.045, 0.045), m["hair"] if not is_nova else m["nova_hair"], 0.02)
-        brow.parent = root
+        brow.parent = head
+        brow.location = (side * 0.20, -0.565, 0.22)
         brows.append(brow)
     mouth = uv_sphere(f"{role} | mouth", (0, -0.565, 2.37), (0.10, 0.025, 0.035), m["ink"], 24)
-    mouth.parent = root
+    mouth.parent = head
+    mouth.location = (0, -0.565, -0.21)
     # Hoodie pocket and drawstrings are simple graphic details, not human realism.
     pocket = rounded_cube(f"{role} | hoodie pocket", (0, -0.225, 1.42), (0.25, 0.035, 0.18), m["hoodie_detail"] if not is_nova else m["gold"], 0.04)
     pocket.parent = root
@@ -267,9 +272,9 @@ def animate_character(rig, beat, start, end, index):
     # the deliberately simple stickman silhouette.
     torso_base = (0.235, 0.19, 0.49)
     key(torso, start, scale=torso_base)
-    key(torso, anticipation, scale=(0.35, 0.245, 0.59))
-    key(torso, action_frame, scale=(0.337, 0.238, 0.635))
-    key(torso, recovery, scale=(0.343, 0.242, 0.625))
+    key(torso, anticipation, scale=(0.245, 0.195, 0.465))
+    key(torso, action_frame, scale=(0.240, 0.190, 0.505))
+    key(torso, recovery, scale=(0.238, 0.192, 0.497))
     key(torso, end, scale=torso_base)
 
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
@@ -352,9 +357,9 @@ def animate_character(rig, beat, start, end, index):
     key(rig["mouth"], end, scale=(0.10,0.025,0.035))
     for brow, side in zip(rig["brows"], (-1, 1)):
         brow_lift = 0.075 if emotion == "surprised" else 0.035 if emotion == "worried" else 0.0
-        key(brow, start, location=(side*0.20,-0.565,2.80))
-        key(brow, action_frame, location=(side*0.20,-0.565,2.80+brow_lift))
-        key(brow, end, location=(side*0.20,-0.565,2.80))
+        key(brow, start, location=(side*0.20,-0.565,0.22))
+        key(brow, action_frame, location=(side*0.20,-0.565,0.22+brow_lift))
+        key(brow, end, location=(side*0.20,-0.565,0.22))
 
 
 def build_physics_prop(m, kind, name):
