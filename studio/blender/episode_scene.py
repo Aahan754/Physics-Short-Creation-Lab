@@ -240,18 +240,30 @@ def animate_character(rig, beat, start, end, index):
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
 
     for pivot, side in rig["arms"]:
-        base = 0.10 * side
+        # Arm rods point down in local space: Y rotation lifts them outward,
+        # while negative X rotation reaches forward toward the experiment.
         gesture = {
-            "point": -0.95, "demonstrate": -0.82, "throw": -1.25,
-            "catch": -1.15, "brace": -0.75, "push": -0.85,
-            "react": -1.00 if emotion in ("surprised","worried","afraid") else -0.35,
-            "think": 0.35, "celebrate": -1.35, "jump": -1.20,
-        }.get(action, -0.20)
-        key(pivot, start, rotation=(0, 0, base))
-        key(pivot, anticipation, rotation=(0, side*0.08, base + gesture*0.28))
-        key(pivot, action_frame, rotation=(0, side*0.08, base + gesture*(1 if side == 1 else 0.72)))
-        key(pivot, recovery, rotation=(0, side*0.03, base + gesture*0.78))
-        key(pivot, end, rotation=(0, 0, base))
+            "point": 1.05 if side == 1 else 0.08,
+            "demonstrate": 0.85 if side == 1 else 0.18,
+            "throw": 0.90 if side == 1 else 0.12,
+            "catch": 0.95, "brace": 0.58, "push": 0.52,
+            "react": 0.92 if emotion in ("surprised","worried","afraid") else 0.35,
+            "think": 0.45 if side == 1 else 0.12,
+            "celebrate": 1.15, "jump": 1.0,
+        }.get(action, 0.16)
+        if action in ("push", "brace", "throw"):
+            forward = -0.95 if action == "throw" and side == 1 else -0.78
+            if action == "push" else -0.58
+            start_rot = (0, 0, 0)
+            action_rot = (forward, 0, 0)
+        else:
+            start_rot = (0, 0, 0)
+            action_rot = (0, -side*gesture, 0)
+        key(pivot, start, rotation=start_rot)
+        key(pivot, anticipation, rotation=tuple(v*0.25 for v in action_rot))
+        key(pivot, action_frame, rotation=action_rot)
+        key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
+        key(pivot, end, rotation=(0, 0, 0))
     for pivot, side in rig["legs"]:
         swing = 0.42 if action in ("walk", "run", "jump") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
