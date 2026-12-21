@@ -1,9 +1,11 @@
 import copy
 import json
 import unittest
+import tempfile
 from pathlib import Path
 
 from studio.production.contract import validate_episode, validate_transition
+from studio.production.render_plan import build_render_plan, write_render_plan
 
 
 def package_fixture():
@@ -153,6 +155,50 @@ class ProductionContractTests(unittest.TestCase):
         data = package_fixture()
         data["editorial"]["beats"][0]["claim_ids"] = ["claim-missing"]
         self.assertTrue(any("unknown science claim" in e for e in validate_episode(data)))
+
+    def test_render_plan_covers_exact_frame_count(self):
+        plan = build_render_plan(package_fixture(), "preview")
+        self.assertEqual(plan["total_frames"], 360)
+        self.assertEqual(sum(shot["frame_count"] for shot in plan["shots"]), 360)
+        self.assertEqual(plan["shots"][0]["frame_start"], 1)
+        self.assertEqual(plan["shots"][-1]["frame_end_exclusive"], 361)
+
+    def test_render_plan_is_deterministic(self):
+        package = package_fixture()
+        self.assertEqual(build_render_plan(package), build_render_plan(package))
+
+    def test_render_plan_fingerprint_changes_when_episode_changes(self):
+        first = build_render_plan(package_fixture())
+        package = package_fixture()
+        package["topic"] = "A different explanation"
+        second = build_render_plan(package)
+        self.assertNotEqual(first["episode_fingerprint_sha256"], second["episode_fingerprint_sha256"])
+
+    def test_render_plan_rejects_unknown_profile(self):
+        with self.assertRaises(ValueError):
+            build_render_plan(package_fixture(), "cinema-ultra")
+
+    def test_render_plan_fails_closed_for_invalid_episode(self):
+        package = package_fixture()
+        package["shots"][0]["end_frame"] = 100
+        with self.assertRaises(ValueError):
+            build_render_plan(package)
+
+    def test_render_plan_preserves_human_release_gates(self):
+        plan = build_render_plan(package_fixture())
+        self.assertEqual(plan["status"], "planned_not_rendered")
+        self.assertFalse(plan["delivery_gates"]["publishing_authorized"])
+        self.assertEqual(plan["delivery_gates"]["human_final_review"], "required")
+
+    def test_manifest_write_is_valid_and_complete(self):
+        plan = build_render_plan(package_fixture())
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "nested" / "render-plan.json"
+            written = write_render_plan(plan, destination)
+            self.assertTrue(written.is_file())
+            loaded = json.loads(written.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["render_plan_sha256"], plan["render_plan_sha256"])
+            self.assertFalse(written.with_name(written.name + ".tmp").exists())
 
     def test_stage_transition_is_explicit(self):
         validate_transition("storyboard", "animatic")
