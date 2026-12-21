@@ -22,7 +22,7 @@ Create an original cast that preserves the reference's readable stickman silhoue
 
 ## Rig specification
 
-Use a reusable hierarchy with root, pelvis, chest, neck, head, left/right shoulder, elbow, wrist, hip, knee, and ankle controls. Geometry is parented to controls with transforms preserved. The head, brows, pupils, mouth, hands, and feet must be independently addressable. Expose high-level actions (idle, walk, run, jump, stumble, brace, point, think, celebrate, surprised) that blend rather than snapping between unrelated poses.
+Use a reusable hierarchy with root, torso, head, left/right shoulder, elbow, wrist, hip, knee, and ankle controls. Geometry is parented to controls with transforms preserved. The head, brows, eyes, mouth, hands, and feet must be independently addressable. Expose high-level actions (idle, walk, run, jump, fall, stumble, push, pull, throw, catch, brace, point, think, celebrate) that blend rather than snapping between unrelated poses.
 
 ## Animation quality rules
 
