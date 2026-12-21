@@ -11,12 +11,12 @@ def validate_story(plan):
     purposes = [s.get("story_purpose") for s in scenes]
     if purposes[0] != "hook" or "reveal" not in purposes or "payoff" not in purposes:
         raise ValueError("Story arc must open with hook and include reveal and payoff")
-    narration = re.sub(r"\\s+", " ", str(plan.get("narration", "")).strip()).lower()
+    narration = re.sub(r"\s+", " ", str(plan.get("narration", "")).strip()).lower()
     if len(narration.split()) < 75:
         raise ValueError("Narration is too short for a complete short-form story")
     errors, roles = [], set()
     for i, scene in enumerate(scenes, 1):
-        line = re.sub(r"\\s+", " ", str(scene.get("narration_line", "")).strip()).lower()
+        line = re.sub(r"\s+", " ", str(scene.get("narration_line", "")).strip()).lower()
         if not line or line not in narration:
             errors.append(f"beat {i}: narration line is not an exact excerpt of master narration")
         if len(str(scene.get("visual_proof", "")).split()) < 9:
@@ -102,12 +102,12 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--storyboard", required=True); p.add_argument("--frames", required=True)
     p.add_argument("--video", required=True); p.add_argument("--report", required=True)
-    p.add_argument("--width", type=int, default=1080); p.add_argument("--height", type=int, default=1920)
+    p.add_argument("--width", type=int, default=1080); p.add_argument("--height", type=int, default=1920)\n    p.add_argument("--frame-width", type=int, default=720); p.add_argument("--frame-height", type=int, default=1280)
     p.add_argument("--fps", type=int, default=24); a = p.parse_args()
     plan = json.loads(Path(a.storyboard).read_text(encoding="utf-8"))
     expected, seconds = int(plan["total_frames"]), float(plan["total_seconds"])
     report = {"schema_version": 1, "story": validate_story(plan),
-              "frames": validate_frames(a.frames, expected, a.width, a.height),
+              "frames": validate_frames(a.frames, expected, a.frame_width, a.frame_height),
               "video": validate_video(a.video, seconds, a.fps, a.width, a.height),
               "motion_diagnostics": motion_diagnostics(a.frames, expected),
               "human_review_required": True, "publishing_authorized": False}
