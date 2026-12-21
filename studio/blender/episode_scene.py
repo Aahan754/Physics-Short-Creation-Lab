@@ -208,36 +208,69 @@ def build_character(role, x, m, variant="milo"):
 
 def animate_character(rig, beat, start, end, index):
     root, head = rig["root"], rig["head"]
-    action = str(beat["actors"][0].get("action", "react"))
-    emotion = str(beat["actors"][0].get("emotion", "curious"))
-    x = (float(beat["actors"][0].get("x", 0.3)) - 0.5) * 5.2
-    scale = float(beat["actors"][0].get("scale", 1.0))
-    # Acting order: anticipation, action, overshoot, settle.
-    key(root, start, location=(x, 0, 0), scale=(scale, scale, scale))
-    key(root, start + max(1, (end-start)//3), location=(x, 0, 0.06 if action in ("jump", "react") else 0))
-    key(root, end, location=(x, 0, 0), scale=(scale, scale, scale))
-    lift = {"jump":-0.85, "surprised":-0.18, "fall":0.12}.get(action, 0)
-    for frame, angle in ((start, 0.0), (start+(end-start)//3, lift), (start+2*(end-start)//3, -lift*0.35), (end, 0.0)):
-        key(head, frame, location=(0, 0, 2.58 + (0.12 if emotion == "surprised" and frame == start+(end-start)//3 else 0)))
+    actor = beat["actors"][0]
+    action = str(actor.get("action", "react"))
+    emotion = str(actor.get("emotion", "curious"))
+    x = (float(actor.get("x", 0.3)) - 0.5) * 5.2
+    scale = float(actor.get("scale", 1.0))
+    span = max(4, end-start)
+    anticipation = start + span//4
+    action_frame = start + span//2
+    recovery = start + (span*3)//4
+
+    # Root motion gives actions weight: compress, act, overshoot, settle.
+    travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.0
+    jump_height = 0.78 if action == "jump" else 0.0
+    key(root, start, location=(x-travel, 0, 0), scale=(scale, scale, scale))
+    key(root, anticipation, location=(x-travel*0.45, 0, -0.06 if jump_height else 0),
+        scale=(scale*1.02, scale*1.02, scale*0.94 if jump_height else scale))
+    key(root, action_frame, location=(x+travel*0.35, 0, jump_height),
+        scale=(scale*0.98, scale*0.98, scale*1.08 if jump_height else scale))
+    key(root, recovery, location=(x+travel, 0, jump_height*0.22),
+        scale=(scale, scale, scale))
+    key(root, end, location=(x+travel, 0, 0), scale=(scale, scale, scale))
+
+    head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
+                 "confident":0.08, "focused":0.04}.get(emotion, 0.0)
+    for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
+                         (action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
+        key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == action_frame else 0)))
         head.rotation_euler = (angle, 0, 0)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
+
     for pivot, side in rig["arms"]:
         base = 0.10 * side
         gesture = {
             "point": -0.95, "demonstrate": -0.82, "throw": -1.25,
             "catch": -1.15, "brace": -0.75, "push": -0.85,
-            "surprised": -1.05, "react": -0.78, "think": 0.35,
-            "celebrate": -1.35, "jump": -1.20,
+            "react": -1.00 if emotion in ("surprised","worried","afraid") else -0.35,
+            "think": 0.35, "celebrate": -1.35, "jump": -1.20,
         }.get(action, -0.20)
         key(pivot, start, rotation=(0, 0, base))
-        key(pivot, start+(end-start)//3, rotation=(0, side*0.08, base + gesture * (1 if side == 1 else 0.72)))
-        key(pivot, start+2*(end-start)//3, rotation=(0, side*0.03, base + gesture*0.78))
+        key(pivot, anticipation, rotation=(0, side*0.08, base + gesture*0.28))
+        key(pivot, action_frame, rotation=(0, side*0.08, base + gesture*(1 if side == 1 else 0.72)))
+        key(pivot, recovery, rotation=(0, side*0.03, base + gesture*0.78))
         key(pivot, end, rotation=(0, 0, base))
     for pivot, side in rig["legs"]:
-        swing = 0.35 if action in ("walk", "run", "jump") else 0.08
+        swing = 0.42 if action in ("walk", "run", "jump") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
-        key(pivot, start+(end-start)//2, rotation=(0, -side*swing, 0))
+        key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
+        key(pivot, action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
+
+    # Expression controls keep the face readable even in close shots.
+    mouth_scale = {
+        "surprised":(0.055,0.035,0.085), "happy":(0.13,0.03,0.055),
+        "worried":(0.09,0.03,0.025), "laughing":(0.14,0.04,0.09),
+    }.get(emotion, (0.10,0.025,0.035))
+    key(rig["mouth"], start, scale=(0.10,0.025,0.035))
+    key(rig["mouth"], action_frame, scale=mouth_scale)
+    key(rig["mouth"], end, scale=(0.10,0.025,0.035))
+    for brow, side in zip(rig["brows"], (-1, 1)):
+        brow_lift = 0.075 if emotion == "surprised" else 0.035 if emotion == "worried" else 0.0
+        key(brow, start, location=(side*0.20,-0.565,2.80))
+        key(brow, action_frame, location=(side*0.20,-0.565,2.80+brow_lift))
+        key(brow, end, location=(side*0.20,-0.565,2.80))
 
 
 def build_physics_prop(m, kind, name):
@@ -316,12 +349,20 @@ def animate_camera(camera, beat, start, end):
     prop_x = (float(beat["props"][0].get("x", 0.65))-0.5)*5.0
     focus = beat["camera"].get("focus", "hero")
     target_x = prop_x if focus in ("ball", "impact", "prop", "full_demo") else actor_x
-    target = (target_x, 0, 1.75 if shot not in ("macro", "close") else 1.2)
-    for frame, phase in ((start, 0.0), (start+(end-start)//2, 0.5), (end, 1.0)):
+    target = (target_x, 0, 1.75 if shot not in ("macro","close") else 1.2)
+    # Orthographic framing must change its scale; moving the camera closer alone
+    # does not create a close-up in an orthographic portrait camera.
+    framing = {"wide":4.8,"medium":3.7,"close":2.8,"macro":2.1,
+               "low_angle":4.0,"overhead":4.6,"over_shoulder":3.5}.get(shot,3.7)
+    zoom = {"push_in":-0.22,"pull_out":0.22,"reveal":-0.14,"orbit":-0.06,
+            "track":-0.03,"follow":-0.08,"crane":0.04}.get(move,0.0)
+    for frame, phase in ((start,0.0),(start+(end-start)//2,0.5),(end,1.0)):
         camera.location = camera_pose(shot, move, target, phase)
         look_at(camera, target)
         camera.keyframe_insert(data_path="location", frame=frame)
         camera.keyframe_insert(data_path="rotation_euler", frame=frame)
+        camera.data.ortho_scale = framing * (1.0 + zoom*phase)
+        camera.data.keyframe_insert(data_path="ortho_scale", frame=frame)
 
 
 def add_caption(camera, caption, start, end, m, index):
