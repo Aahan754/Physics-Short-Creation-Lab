@@ -92,7 +92,7 @@ def validate_render_plan(plan: dict[str, Any]) -> list[str]:
         errors.append("Unsupported render manifest schema version")
     if plan["status"] != "planned_not_rendered":
         errors.append("Render plan status must remain planned_not_rendered")
-    if plan["profile"] not in PROFILES:
+    if not isinstance(plan["profile"], str) or plan["profile"] not in PROFILES:
         errors.append("Render plan has an unknown profile")
     if not isinstance(plan["total_frames"], int) or isinstance(plan["total_frames"], bool) or plan["total_frames"] <= 0:
         errors.append("total_frames must be a positive integer")
@@ -123,7 +123,7 @@ def validate_render_plan(plan: dict[str, Any]) -> list[str]:
         if shot.get("filename_pattern") != "frame_{frame:06d}.png":
             errors.append(f"shots[{index}] has an unsupported frame filename pattern")
         refs = shot.get("asset_refs")
-        if not isinstance(refs, list) or not refs or refs != sorted(set(refs)):
+        if (not isinstance(refs, list) or not refs or\n                any(not isinstance(ref, str) for ref in refs) or refs != sorted(set(refs))):
             errors.append(f"shots[{index}] asset_refs must be a non-empty sorted unique list")
     if isinstance(plan["total_frames"], int) and expected_start != plan["total_frames"] + 1:
         errors.append("Shot tasks do not cover total_frames exactly")
@@ -144,7 +144,7 @@ def write_render_plan(plan: dict[str, Any], destination: str | Path) -> Path:
     """Atomically write a complete manifest; never leave a partial JSON file."""
     errors = validate_render_plan(plan)
     if errors:
-        raise ValueError("Render plan validation failed:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Render plan validation failed:\n- " + "\n- ".join(errors))
     target = Path(destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".tmp")
