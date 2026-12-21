@@ -38,6 +38,9 @@ jobs:
           blender --version
       - name: Render a 3-second real Blender smoke test
         shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: "surfaceless"
         run: |
           set -euo pipefail
           mkdir -p output/blender-smoke
