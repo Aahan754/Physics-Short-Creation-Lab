@@ -1,0 +1,83 @@
+name: Character Style A-B Preview
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Feature branch to preview
+        required: true
+        default: studio/complete-production-redesign
+        type: string
+      width:
+        description: Preview width (portrait height is doubled)
+        required: true
+        default: "270"
+        type: choice
+        options: ["270", "540"]
+      fps:
+        description: Preview frame rate
+        required: true
+        default: "12"
+        type: choice
+        options: ["12", "24"]
+permissions:
+  contents: read
+jobs:
+  render-ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      EGL_PLATFORM: "surfaceless"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install Blender, FFmpeg and Pillow
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-pil
+          blender --version
+      - name: Render the articulated 2.5D puppet
+        run: |
+          set -euo pipefail
+          mkdir -p output/style-ab
+          blender --background --python studio/blender/episode_scene.py -- \
+            --story studio/blender/examples/smoke.json \
+            --frames-dir output/style-ab/frames-2.5d \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --fps "${{ inputs.fps }}" --character-style 2.5d --samples 12
+          python3 -m studio.blender.visual_qa \
+            --frames-dir output/style-ab/frames-2.5d \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --output output/style-ab/qa-2.5d.json
+          python3 studio/blender/contact_sheet.py \
+            output/style-ab/frames-2.5d output/style-ab/contact-2.5d.jpg
+          ffmpeg -y -framerate "${{ inputs.fps }}" -start_number 1 \
+            -i output/style-ab/frames-2.5d/frame_%04d.png \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+            output/style-ab/preview-2.5d.mp4
+      - name: Render the legacy fully 3D character
+        run: |
+          set -euo pipefail
+          blender --background --python studio/blender/episode_scene.py -- \
+            --story studio/blender/examples/smoke.json \
+            --frames-dir output/style-ab/frames-3d \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --fps "${{ inputs.fps }}" --character-style 3d --samples 12
+          python3 -m studio.blender.visual_qa \
+            --frames-dir output/style-ab/frames-3d \
+            --width "${{ inputs.width }}" --height "$(( ${{ inputs.width }} * 16 / 9 ))" \
+            --output output/style-ab/qa-3d.json
+          python3 studio/blender/contact_sheet.py \
+            output/style-ab/frames-3d output/style-ab/contact-3d.jpg
+          ffmpeg -y -framerate "${{ inputs.fps }}" -start_number 1 \
+            -i output/style-ab/frames-3d/frame_%04d.png \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+            output/style-ab/preview-3d.mp4
+      - name: Upload A-B review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-style-ab-preview
+          path: output/style-ab/
+          if-no-files-found: error
+          retention-days: 14
