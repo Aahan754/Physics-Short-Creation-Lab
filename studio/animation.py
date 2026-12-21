@@ -4,10 +4,12 @@ The engine uses original vector-like characters and generated environments. It i
 deterministic, works offline in GitHub Actions, and needs no paid rendering API.
 """
 import math
+import json
 import os
 import random
 import textwrap
 from PIL import Image, ImageDraw, ImageFont
+from studio.storyboard import compile_storyboard
 
 W, H = 720, 1280
 INK = (24, 27, 35)
@@ -222,101 +224,329 @@ def prop(draw, kind, x, y, phase, accent):
         draw.polygon([(x, y-75), (x-36, y+35), (x+36, y+35)], fill=(230, 235, 239), outline=INK)
         draw.ellipse((x-13, y-10, x+13, y+16), fill=(88, 170, 220), outline=INK, width=3)
         draw.polygon([(x-20,y+35),(x,y+90),(x+20,y+35)], fill=(255,140,55))
+    elif kind in ("pendulum", "swing"):
+        angle = math.radians(42) * math.sin(phase * math.tau)
+        pivot = (x, y-135)
+        bob = (x+int(135*math.sin(angle)), y-135+int(135*math.cos(angle)))
+        draw.ellipse((x-16,y-151,x+16,y-119),fill=(220,225,232),outline=INK,width=3)
+        draw.line((pivot,bob),fill=(230,232,235),width=7)
+        draw.ellipse((bob[0]-30,bob[1]-30,bob[0]+30,bob[1]+30),fill=(255,190,75),outline=INK,width=5)
+    elif kind in ("ramp", "incline"):
+        draw.polygon([(x-130,y+75),(x+135,y+75),(x+135,y-105)],fill=(125,139,153),outline=INK)
+        draw.line((x-130,y+75,x+135,y-105),fill=(245,245,240),width=6)
+        bx=x-95+int(185*smooth(phase))
+        by=y+48-int(125*smooth(phase))
+        draw.ellipse((bx-24,by-24,bx+24,by+24),fill=(255,190,75),outline=INK,width=4)
+    elif kind in ("prism", "glass"):
+        draw.polygon([(x-75,y+65),(x+75,y+65),(x,y-75)],fill=(120,220,235,120),outline=(240,250,255,255),width=5)
+        draw.line((x-160,y-15,x-48,y-15),fill=(255,220,95,255),width=8)
+        for i,col in enumerate(((255,95,95,255),(255,180,75,255),(110,210,255,255))):
+            draw.line((x+35,y-5+i*12,x+165,y-55+i*48),fill=col,width=5)
+    elif kind in ("battery", "cell"):
+        draw.rectangle((x-35,y-65,x+35,y+65),fill=(75,100,125),outline=INK,width=5)
+        draw.rectangle((x-17,y-82,x+17,y-65),fill=(235,235,230),outline=INK,width=3)
+        draw.text((x-12,y-18),"+",font=font(30,True),fill=WHITE)
+    elif kind in ("spring",):
+        pts=[]
+        for i in range(17):
+            pts.append((x+(-24 if i%2==0 else 24),y-90+i*11))
+        draw.line(pts,fill=(225,230,238),width=7)
+        draw.ellipse((x-38,y+95,x+38,y+125),fill=(255,190,75),outline=INK,width=4)
     else:
         draw.rounded_rectangle((x-52, y-42, x+52, y+42), 12, fill=accent, outline=INK, width=5)
 
 
 def draw_caption(draw, caption, scene_index, total_scenes, phase):
-    # Dark cinematic lower-third with a bright scene-progress accent.
-    y0 = 1000
-    draw.rounded_rectangle((34, y0, W-34, 1218), radius=28, fill=(8, 13, 22, 225), outline=(255,255,255,45), width=2)
-    draw.rounded_rectangle((55, y0+22, 63, 1190), radius=4, fill=(255, 190, 80, 255))
-    words = textwrap.wrap(str(caption).upper(), width=25)[:3]
-    f = font(39 if len(words) <= 2 else 34, True)
-    draw.multiline_text((88, y0+42), "\n".join(words), font=f, fill=WHITE, spacing=12, stroke_width=1, stroke_fill=(0,0,0,80))
-    bar_x, bar_y, bar_w = 88, 1185, W-150
-    draw.rounded_rectangle((bar_x,bar_y,bar_x+bar_w,bar_y+5), 3, fill=(255,255,255,55))
+    y0 = 1050
+    draw.rounded_rectangle((28, y0, W-28, 1225), radius=24, fill=(8, 13, 22, 218), outline=(255,255,255,55), width=2)
+    words = str(caption or "").upper().split()
+    if words:
+        visible = max(1, min(len(words), int(math.ceil(phase * len(words))) + 1))
+        shown = " ".join(words[max(0, visible-3):visible])
+    else:
+        shown = "WATCH THIS"
+    f = font(38 if len(shown) < 22 else 31, True)
+    box = draw.textbbox((0,0), shown, font=f, stroke_width=2)
+    tw = box[2]-box[0]
+    draw.text(((W-tw)//2, y0+48), shown, font=f, fill=WHITE, stroke_width=2, stroke_fill=(0,0,0,255))
+    bar_x, bar_y, bar_w = 45, 1205, W-90
+    draw.rounded_rectangle((bar_x,bar_y,bar_x+bar_w,bar_y+5), 3, fill=(255,255,255,65))
     progress = (scene_index + clamp(phase)) / max(1,total_scenes)
     draw.rounded_rectangle((bar_x,bar_y,bar_x+bar_w*progress,bar_y+5), 3, fill=(255,190,80,255))
 
 
+def draw_world_details(draw, kind, phase, seed):
+    rng = random.Random(seed)
+    # Three depth bands: far silhouettes, mid-ground architecture, foreground motion.
+    shift_far = int(math.sin(phase*math.tau)*10)
+    shift_near = int(math.sin(phase*math.tau*0.7)*24)
+    if kind == "lab":
+        for i,x in enumerate((65,245,500)):
+            draw.rounded_rectangle((x+shift_far,220,x+115+shift_far,665),18,fill=(165,220,231,45),outline=(235,250,255,155),width=4)
+            for j in range(3):
+                draw.line((x+18+shift_far,300+j*105,x+95+shift_far,300+j*105),fill=(120,235,224,95),width=3)
+        draw.polygon([(0,850),(720,850),(720,1280),(0,1280)],fill=(17,30,43,255))
+        for x in (110,360,610):
+            draw.rectangle((x-65,790,x+65,850),fill=(73,96,110,255),outline=(14,23,31,255),width=4)
+            draw.line((x-48,805,x+48,805),fill=(170,220,220,180),width=4)
+    elif kind == "city":
+        for i in range(8):
+            x=i*105-30+shift_far
+            h=250+(i*73)%270
+            draw.rectangle((x,850-h,x+82,850),fill=(33,47,68,255),outline=(15,25,41,255),width=3)
+            for yy in range(875-h,830,48):
+                for xx in range(x+12,x+72,24):
+                    draw.rectangle((xx,yy,xx+9,yy+17),fill=(255,207,119,190))
+        draw.polygon([(0,870),(720,870),(720,1280),(0,1280)],fill=(44,52,63,255))
+        draw.line((360+shift_near,880,360+shift_near,1280),fill=(255,222,155,170),width=5)
+        for y in (965,1120):
+            draw.line((0,y,720,y),fill=(225,231,232,100),width=4)
+    elif kind == "ocean":
+        for row in range(8):
+            y=330+row*78
+            pts=[(x,y+int(13*math.sin(x/55+phase*5+row))) for x in range(-20,745,18)]
+            draw.line(pts,fill=(145,242,239,115-row*8),width=4)
+        draw.polygon([(0,900),(720,900),(720,1280),(0,1280)],fill=(4,43,69,255))
+        # Foreground ship rail gives the camera a sense of depth.
+        draw.line((0,870+shift_near,720,870-shift_near),fill=(122,78,48,255),width=24)
+        draw.line((0,858+shift_near,720,858-shift_near),fill=(235,195,128,255),width=7)
+    elif kind == "desert":
+        draw.polygon([(0,820),(120,520),(270,820)],fill=(147,83,57,255))
+        draw.polygon([(260,840),(520,470),(760,840)],fill=(178,105,67,255))
+        draw.polygon([(0,930),(250,690),(470,930)],fill=(203,132,80,255))
+        draw.polygon([(0,940),(720,900),(720,1280),(0,1280)],fill=(153,89,57,255))
+        for i in range(18):
+            x=(i*53+shift_near)%760
+            draw.ellipse((x,940+(i%4)*55,x+5,943+(i%4)*55),fill=(244,192,125,170))
+    elif kind == "space":
+        for i in range(65):
+            x=(rng.randrange(W)+shift_far)%W
+            y=rng.randrange(90,850)
+            r=1+(i%4==0)
+            glow=0.5+0.5*abs(math.sin(phase*4+i))
+            draw.ellipse((x-r,y-r,x+r,y+r),fill=(255,int(210*glow),int(130*glow),220))
+        draw.ellipse((485+shift_far,180,830+shift_far,525),fill=(72,111,163,255),outline=(195,220,247,255),width=7)
+        draw.ellipse((530+shift_far,220,780+shift_far,470),fill=(107,143,182,255))
+        draw.polygon([(0,900),(140,850),(300,885),(470,835),(720,900),(720,1280),(0,1280)],fill=(78,91,112,255))
+        for i in range(9):
+            x=(i*91+shift_near)%760
+            y=930+(i%3)*62
+            draw.ellipse((x,y,x+22,y+7),fill=(42,53,69,230))
+    # Foreground silhouettes move faster than the distant world (parallax cue).
+    for i in range(4):
+        x=(i*210-80+shift_near)%820-50
+        if kind in ("lab","city"):
+            draw.ellipse((x,875,x+75,1000),fill=(12,20,30,110))
+
+
+def draw_physics_action(draw, kind, phase, x, y, accent):
+    white=(250,250,246,255); yellow=(255,213,105,255); cyan=(96,226,236,255); red=(255,117,105,255)
+    def arrow(a,b,color,label):
+        draw.line((a,b),fill=color,width=7)
+        ang=math.atan2(b[1]-a[1],b[0]-a[0]); n=17
+        p=(b[0]-n*math.cos(ang-.55),b[1]-n*math.sin(ang-.55))
+        q=(b[0]-n*math.cos(ang+.55),b[1]-n*math.sin(ang+.55))
+        draw.polygon((b,p,q),fill=color)
+        draw.text((a[0]+6,a[1]-28),label,font=font(17,True),fill=color)
+    if kind == "gravity":
+        bx=x; by=y+int(110*phase*phase)
+        draw.ellipse((bx-34,by-34,bx+34,by+34),fill=yellow,outline=white,width=4)
+        arrow((bx+52,by-45),(bx+52,min(910,by+145)),red,"WEIGHT")
+        draw.line((bx-75,by+170,bx+75,by+170),fill=white,width=4)
+    elif kind == "air_resistance":
+        draw.ellipse((x-32,y-32,x+32,y+32),fill=yellow,outline=white,width=4)
+        arrow((x+60,y-95),(x+60,y-28),cyan,"DRAG")
+        arrow((x-60,y+95),(x-60,y+28),red,"WEIGHT")
+    elif kind == "projectile":
+        points=[(x-170+int(340*t/40),y+150-int(260*4*(t/40)*(1-t/40))) for t in range(41)]
+        draw.line(points,fill=yellow,width=5)
+        px,py=points[int(40*phase)]
+        draw.ellipse((px-17,py-17,px+17,py+17),fill=white,outline=red,width=3)
+        arrow((px,py),(min(690,px+95),max(180,py-45)),cyan,"VELOCITY")
+    elif kind == "orbit":
+        draw.ellipse((x-125,y-125,x+125,y+125),outline=cyan,width=4)
+        draw.ellipse((x-48,y-48,x+48,y+48),fill=(91,151,218,255),outline=white,width=4)
+        a=phase*math.tau
+        sx=x+int(125*math.cos(a)); sy=y+int(125*math.sin(a))
+        draw.ellipse((sx-18,sy-18,sx+18,sy+18),fill=yellow,outline=white,width=3)
+        arrow((sx,sy),(sx-int(65*math.cos(a)),sy-int(65*math.sin(a))),red,"INWARD")
+    elif kind == "wave":
+        pts=[(x-180+i*9,y+int(78*math.sin((i/40)*math.tau*2-phase*math.tau))) for i in range(41)]
+        draw.line(pts,fill=cyan,width=7)
+        draw.line((x-180,y,x+180,y),fill=white,width=2)
+        draw.line((x-95,y-105,x-95,y+105),fill=yellow,width=3)
+        draw.text((x-175,y+120),"AMPLITUDE",font=font(16,True),fill=yellow)
+    elif kind == "refraction":
+        draw.line((x-180,y,x+180,y),fill=white,width=5)
+        draw.text((x-170,y-42),"AIR",font=font(16,True),fill=white)
+        draw.text((x-170,y+18),"GLASS",font=font(16,True),fill=white)
+        draw.line((x-105,y-150,x,y),fill=yellow,width=8)
+        draw.line((x,y,x+80,y+150),fill=cyan,width=8)
+        draw.line((x,y-165,x,y+165),fill=(255,255,255,110),width=2)
+    elif kind == "circuit":
+        draw.line((x-115,y-105,x+115,y-105,x+115,y+105,x-115,y+105,x-115,y-105),fill=cyan,width=7)
+        draw.rectangle((x-140,y-38,x-105,y+38),fill=red,outline=white,width=3)
+        draw.ellipse((x+75,y-30,x+135,y+30),outline=yellow,width=5)
+        for i in range(5):
+            px=x-85+int(((phase+i*.2)%1)*170)
+            draw.ellipse((px-7,y-112,px+7,y-98),fill=yellow)
+    elif kind == "magnetism":
+        draw.rounded_rectangle((x-52,y-65,x+52,y+65),12,fill=red,outline=white,width=4)
+        draw.text((x-31,y-42),"N",font=font(26,True),fill=white)
+        draw.text((x-31,y+5),"S",font=font(26,True),fill=white)
+        for r in (90,140):
+            draw.arc((x-r,y-r,x+r,y+r),185,355,fill=cyan,width=4)
+            draw.arc((x-r,y-r,x+r,y+r),5,175,fill=cyan,width=4)
+    elif kind == "collision":
+        gap=int(115*(1-smooth(phase)))
+        for cx,col in ((x-gap,cyan),(x+gap,red)):
+            draw.ellipse((cx-28,y-28,cx+28,y+28),fill=col,outline=white,width=3)
+        if phase>.45:
+            arrow((x+75,y+65),(x+160,y+65),yellow,"TRANSFER")
+    elif kind == "inertia":
+        bx=x-100+int(200*smooth(phase))
+        draw.rectangle((x-175,y+30,x+175,y+75),fill=(128,92,60,255),outline=white,width=3)
+        draw.ellipse((bx-27,y-27,bx+27,y+27),fill=yellow,outline=white,width=3)
+        arrow((x+80,y-65),(x+165,y-65),cyan,"MOTION")
+    elif kind == "pressure":
+        draw.rounded_rectangle((x-125,y-125,x+125,y+125),20,outline=white,width=5)
+        for i in range(9):
+            px=x-85+(i%3)*85; py=y-85+(i//3)*85
+            draw.ellipse((px-8,py-8,px+8,py+8),fill=cyan)
+        for dx,dy in ((-1,0),(1,0),(0,-1),(0,1)):
+            arrow((x+dx*80,y+dy*80),(x+dx*125,y+dy*125),yellow,"")
+    elif kind == "buoyancy":
+        draw.rectangle((x-180,y,x+180,y+180),fill=(40,150,205,95),outline=cyan,width=3)
+        draw.rounded_rectangle((x-45,y-70,x+45,y+70),15,fill=yellow,outline=white,width=4)
+        arrow((x+75,y+75),(x+75,y-60),cyan,"UPTHRUST")
+    elif kind == "energy":
+        draw.ellipse((x-50,y-50,x+50,y+50),fill=yellow,outline=white,width=4)
+        for i in range(8):
+            a=phase*math.tau+i*math.tau/8
+            ex=x+int(100*math.cos(a)); ey=y+int(100*math.sin(a))
+            draw.line((x+int(55*math.cos(a)),y+int(55*math.sin(a)),ex,ey),fill=red,width=5)
+
+
+
 def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
+    # Normalize legacy and new agent scenes through the same deterministic plan.
+    from studio.storyboard import normalize_scene
+    scene = normalize_scene(scene, scene_index)
     kind = scene_kind(scene)
-    action = action_kind(scene)
     top, bottom, accent = PALETTES[kind]
     im = background(kind, phase, seed + scene_index * 17)
     d = ImageDraw.Draw(im, "RGBA")
-    # Camera movement: a gentle push-in and lateral drift, with per-scene reframing.
-    zoom = 1.0 + 0.14 * smooth(phase)
-    drift = math.sin(phase * math.pi * 2) * 58
-    camera_bob = math.sin(phase * math.tau * 1.5) * (12 if action in ('run', 'jump', 'fall') else 4)
-    floor = 930 + int(camera_bob)
-    # Draw animated set dressing and one or two acting characters.
-    visual = " ".join(str(scene.get(k, "")) for k in ("visual","action")).lower()
-    prop_kind = next((k for k in ("rocket","magnet","electric","force","ball","bounce","collision","planet","orbit","gravity") if k in visual), "object")
-    px = 500 + int(95 * math.sin(phase * math.tau))
-    py = 680 + int(42 * math.sin(phase * math.tau * 2))
-    if action == 'push':
-        px = 500 - int(115 * smooth(phase))
-    elif action == 'fall':
-        py += int(110 * smooth(phase))
-    elif action == 'jump':
-        py -= int(150 * math.sin(math.pi * phase))
-    prop(d, prop_kind, px, py, phase, accent)
-    emotion = "surprised" if action in ("fall","jump") else "happy" if action == "run" else "curious"
-    cx = 245 + drift if action != 'run' else 145 + 300 * smooth(phase)
-    palette = [(239,113,86),(92,177,218),(194,155,232),(238,185,78)]
-    character(d, cx, floor, phase, action, palette[scene_index % len(palette)], 1.0, emotion)
-    # Give every other beat a visible supporting character to create interaction.
-    if scene_index % 2 == 1 or any(w in visual for w in ('two','friend','collision','meet','together','both','they')):
-        second_action = 'fall' if action == 'fall' else 'jump' if action == 'jump' else 'point'
-        character(d, 565-drift, floor, 1-phase, second_action, palette[(scene_index+1) % len(palette)], 0.76, 'surprised' if action in ('fall','jump') else 'happy')
-    # Motion streaks and force/trajectory graphics are animated with the action.
-    if action in ('run','fall','jump','push'):
-        for j in range(6):
-            yy = 570 + j*34
-            x0 = int(35 + ((j*47 + phase*230) % 180))
-            d.line((x0, yy, x0+95, yy), fill=(*accent, 155), width=5)
-    # A scene-specific impact flash makes the physical event read clearly.
-    if action in ('push','fall','jump') and 0.35 < phase < 0.72:
-        fx, fy = int(px), int(py)
-        for radius in (34, 58, 82):
-            d.arc((fx-radius,fy-radius,fx+radius,fy+radius), 195, 345, fill=(*accent,180), width=5)
-    if any(w in visual for w in ("gravity","orbit","force","velocity","speed","acceleration")):
-        ax, ay = 505, 470
-        d.line((ax,ay,ax+int(85*math.cos(phase*math.tau)),ay+int(85*math.sin(phase*math.tau))), fill=(*accent,235), width=8)
-        d.ellipse((ax-9,ay-9,ax+9,ay+9), fill=(*accent,255))
-    # Header, chapter marker, and caption.
-    d.rounded_rectangle((34, 35, W-34, 105), 18, fill=(8,13,22,150))
-    d.text((58, 55), "THE PHYSICS FILES", font=font(22, True), fill=WHITE)
-    d.text((W-155, 57), f"{scene_index+1:02d} / {total_scenes:02d}", font=font(19, True), fill=accent)
+    draw_world_details(d, kind, phase, seed + scene_index)
+    camera = scene["camera"]
+    move = camera["move"]
+    shot = camera["shot"]
+    zoom_base = {"wide":0.84,"medium":1.0,"close":1.18,"macro":1.34,"low_angle":1.08,"overhead":1.0,"over_shoulder":1.05}.get(shot,1.0)
+    move_zoom = {"push_in":0.10,"pull_out":-0.08,"reveal":0.13,"orbit":0.05,"track":0.025,"follow":0.04,"pan":0.0,"crane":0.015,"tilt":0.0}.get(move,0.02)
+    zoom = zoom_base + move_zoom*smooth(phase)
+    travel = math.sin(phase*math.pi/2)
+    pan = {"track":-85+170*travel,"push_in":-20+40*travel,"pull_out":25-50*travel,"pan":-130+260*travel,"orbit":90*math.sin(phase*math.tau),"crane":0,"tilt":0,"reveal":-100+200*travel,"follow":-95+190*travel}.get(move,0)
+    if shot == "overhead":
+        d.ellipse((120,260,600,790),outline=(*accent,160),width=5)
+        d.line((360,200,360,850),fill=(*accent,90),width=3)
+    floor = 920 + int(math.sin(phase*math.tau*1.3)*5)
+    # Physics demonstration is staged at the centre of the set; the hero physically interacts with it.
+    physics_x, physics_y = 500, 575
+    if shot in ("close","macro"):
+        physics_x, physics_y = 500, 530
+    draw_physics_action(d, scene["physics_visual"], phase, physics_x, physics_y, accent)
+    # Props have authored world coordinates and motion; the demonstration changes over the beat.
+    for i, item in enumerate(scene["props"]):
+        px = int(item["x"]*W + 24*math.sin(phase*math.tau+i))
+        py = int(item["y"]*H + 18*math.sin(phase*math.tau*1.4+i))
+        prop_kind = item["kind"]
+        if prop_kind in ("gravity","air_resistance","projectile","orbit","wave","refraction","circuit","magnetism","collision","inertia","pressure","buoyancy","energy"):
+            prop_kind = {"air_resistance":"ball","projectile":"ball","wave":"object","refraction":"object","circuit":"electric","magnetism":"magnetism","inertia":"ball","pressure":"object","buoyancy":"ball","energy":"object"}.get(prop_kind, prop_kind)
+        if item["motion"] in ("fall","drop"):
+            py += int(150*smooth(phase))
+        elif item["motion"] in ("launch","rise"):
+            py -= int(175*smooth(phase))
+        elif item["motion"] in ("push","roll","travel"):
+            px += int(145*smooth(phase))
+        elif item["motion"] in ("bounce",):
+            py -= int(110*abs(math.sin(phase*math.pi*2)))
+        prop(d, prop_kind, px, py, phase, accent)
+    # Cast continuity is explicit: the same role keeps its colour and screen side throughout the episode.
+    for actor in scene["actors"]:
+        x = int(actor["x"]*W + pan*(0.5 if actor["x"] < .5 else 0.72))
+        action = actor["action"]
+        action = {"throw":"push", "catch":"point", "brace":"push", "pull":"push",
+                  "demonstrate":"point"}.get(action, action)
+        if action == "react": action = "point" if actor["emotion"] in ("surprised","worried","afraid") else "think"
+        character(d, x, floor, phase, action, tuple(actor["color"]), actor["scale"], actor["emotion"])
+    # Story atmosphere: particles, practical set activity, and action accents—not arbitrary wiggle.
+    if kind == "ocean":
+        for i in range(8):
+            x=(i*107+int(phase*220))%760
+            y=815+(i%3)*26
+            d.arc((x,y,x+65,y+18),180,350,fill=(185,245,244,150),width=3)
+    if kind == "space":
+        for i in range(12):
+            a=phase*math.tau+i*.52
+            x=360+int(250*math.cos(a)); y=500+int(250*math.sin(a))
+            d.ellipse((x-3,y-3,x+3,y+3),fill=(255,225,153,220))
+    if phase > .68 and scene["story_purpose"] in ("reveal","payoff","the reveal","the payoff"):
+        for i in range(10):
+            a=i*math.tau/10+phase
+            x=physics_x+int(95*math.cos(a)); y=physics_y+int(95*math.sin(a))
+            d.ellipse((x-5,y-5,x+5,y+5),fill=(255,225,135,235))
+    # Camera composition changes scale and position, then holds a living drift rather than a frozen frame.
+    d.rounded_rectangle((26,30,W-26,94),16,fill=(8,13,22,145))
+    d.text((48,49),"THE PHYSICS FILES",font=font(20,True),fill=WHITE)
+    d.text((W-110,50),f"{scene_index+1:02d}/{total_scenes:02d}",font=font(17,True),fill=accent)
     draw_caption(d, scene.get("caption") or title, scene_index, total_scenes, phase)
-    if abs(zoom-1.0) > 0.001:
-        nw, nh = int(W*zoom), int(H*zoom)
-        im = im.resize((nw,nh), Image.Resampling.LANCZOS)
-        left = max(0, min(nw-W, (nw-W)//2 + int(drift*0.35)))
-        topcrop = max(0, min(nh-H, (nh-H)//2))
-        im = im.crop((left, topcrop, left+W, topcrop+H))
+    if abs(zoom-1.0)>0.001 or abs(pan)>1:
+        nw,nh=max(1,int(W*zoom)),max(1,int(H*zoom))
+        scaled=im.resize((nw,nh),Image.Resampling.LANCZOS)
+        if zoom >= 1.0:
+            left=max(0,min(nw-W,(nw-W)//2+int(pan*zoom*.35)))
+            topcrop=max(0,min(nh-H,(nh-H)//2+int(math.sin(phase*math.pi)*18)))
+            im=scaled.crop((left,topcrop,left+W,topcrop+H))
+        else:
+            canvas=Image.new("RGB",(W,H),top)
+            px=(W-nw)//2+int(pan*.25)
+            py=(H-nh)//2
+            canvas.paste(scaled,(px,py))
+            im=canvas
     return im
-
 
 def render_story_frames(script, folder, seconds, fps):
     os.makedirs(folder, exist_ok=True)
-    scenes = script.get("scenes") or [{"visual":"A curious character discovers a physics mystery","caption":"PHYSICS IS STRANGER THAN YOU THINK","action":"think","setting":"cinematic science lab"}]
-    total_frames = max(1, int(seconds * fps))
-    weights = [max(1.0, float(s.get("seconds", 1) or 1)) for s in scenes]
-    total_weight = sum(weights)
-    boundaries = []
-    cursor = 0.0
-    for weight in weights:
-        boundaries.append((int(round(cursor * total_frames / total_weight)),
-                           int(round((cursor + weight) * total_frames / total_weight))))
-        cursor += weight
-    boundaries = [(a, max(a + 1, b)) for a, b in boundaries]
-    boundaries[-1] = (min(boundaries[-1][0], total_frames - 1), total_frames)
-    for frame in range(total_frames):
-        idx = next((i for i,(a,b) in enumerate(boundaries) if a <= frame < b), len(scenes)-1)
-        start, end = boundaries[idx]
-        phase = (frame-start) / max(1,end-start-1)
-        im = render_scene_frame(scenes[idx], phase, idx, len(scenes), script.get("title","A PHYSICS MYSTERY"), seed=idx)
-        im.save(os.path.join(folder, f"{frame:06d}.jpg"), quality=92, optimize=True)
+    plan = compile_storyboard(script, seconds, fps)
+    scenes = plan["scenes"]
+    total_frames = plan["total_frames"]
+    previous = None
+    dissolve_frames = max(2, int(fps * 0.22))
+    for idx, scene in enumerate(scenes):
+        start, end = scene["start_frame"], scene["end_frame"]
+        for frame in range(start, end):
+            phase = (frame-start) / max(1, end-start-1)
+            im = render_scene_frame(scene, phase, idx, len(scenes), plan["title"], seed=idx*37)
+            # A short moving dissolve preserves spatial continuity between story beats.
+            if previous is not None and frame-start < dissolve_frames:
+                alpha = (frame-start+1) / (dissolve_frames+1)
+                im = Image.blend(previous, im, alpha)
+            im.save(os.path.join(folder, f"{frame:06d}.jpg"), quality=91, optimize=True)
+            previous = im
+    # Keep a human-reviewable plan and storyboard contact sheet beside the MP4 artifact.
+    output_dir = os.path.dirname(folder) or folder
+    with open(os.path.join(output_dir, "storyboard.json"), "w", encoding="utf-8") as handle:
+        json.dump(plan, handle, indent=2)
+    thumbs = []
+    for scene in scenes:
+        sample = min(total_frames-1, scene["start_frame"] + max(0, (scene["end_frame"]-scene["start_frame"])//2))
+        path = os.path.join(folder, f"{sample:06d}.jpg")
+        with Image.open(path) as frame_image:
+            thumb = frame_image.convert("RGB")
+            thumb.thumbnail((216, 384), Image.Resampling.LANCZOS)
+            thumbs.append(thumb.copy())
+    columns = 3
+    rows = max(1, math.ceil(len(thumbs)/columns))
+    sheet = Image.new("RGB", (columns*216, rows*384), (18, 24, 34))
+    for i, thumb in enumerate(thumbs):
+        sheet.paste(thumb, ((i%columns)*216, (i//columns)*384))
+    sheet.save(os.path.join(output_dir, "contact-sheet.jpg"), quality=90, optimize=True)
