@@ -96,3 +96,10 @@ def test_assemble_reports_missing_clips_before_running_ffmpeg(tmp_path):
     }))
     with pytest.raises(FileNotFoundError, match="scene_01.mp4"):
         assemble_job(job)
+
+
+
+def test_scene_duration_matches_free_flow_supported_range():
+    from studio.flow_bridge import _scene_seconds
+    assert _scene_seconds({"seconds": 1}) == 3
+    assert _scene_seconds({"seconds": 20}) == 10
