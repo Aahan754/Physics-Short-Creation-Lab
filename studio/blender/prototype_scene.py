@@ -88,10 +88,13 @@ def key(obj, frame, location=None, rotation=None):
 
 
 def smooth_animation(obj):
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for point in fc.keyframe_points:
-                point.interpolation = "BEZIER"
+    """Keep Blender's default Bezier interpolation across legacy and layered Actions.
+
+    Blender 5.0 replaced the old Action.fcurves API with layered Actions.
+    Keyframe insertion already defaults to Bezier interpolation, so there is
+    no need to traverse version-specific F-Curve collections here.
+    """
+    return None
 
 
 def look_at(obj, target):
