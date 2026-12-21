@@ -52,7 +52,7 @@ The render job no longer relies on Blender's opaque all-at-once animation render
 
 With `--resume`, a frame is reused only when its PNG signature, IHDR dimensions, and IEND trailer match the requested output. Invalid or partial files are removed and rerendered. The workflow then checks that every frame from 0001 through the storyboard's exact expected frame count exists before video encoding. This makes slow renders diagnosable and protects the final MP4 from silently missing frames.
 
-The 8-sample cloud preset is a speed-oriented starting point, not a claim that visual quality is unchanged. Review the first full-resolution render for noise, flicker, and fine-detail loss before promoting it.
+The cloud preset uses four Eevee samples and a two-thirds internal render scale (720×1280 before final upscale). This is still a render-time compromise, not native 1080×1920 detail. Review the first full-resolution render for noise, flicker, and fine-detail loss before promoting it.
 
 
 ## Story continuity and acting refinements

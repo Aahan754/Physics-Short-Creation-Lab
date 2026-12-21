@@ -164,28 +164,33 @@ def build_character(role, x, m, variant="milo"):
     hairmat = m["nova_hair"] if is_nova else m["hair"]
     skin = m["skin"]
     # Body remains intentionally narrow: no realistic human anatomy.
-    torso = uv_sphere(f"{role} | hoodie body", (0, 0, 1.55), (0.34, 0.24, 0.62), jacket)
+    torso = uv_sphere(f"{role} | narrow stickman torso", (0, 0, 1.55), (0.235, 0.19, 0.49), jacket)
     torso.parent = root
     head = uv_sphere(f"{role} | oversized head", (0, 0, 2.58), (0.61, 0.53, 0.62), skin)
     head.parent = root
     hair = uv_sphere(f"{role} | signature hair cap", (0, 0.035, 2.99), (0.62, 0.54, 0.25), hairmat)
-    hair.parent = root
+    hair.parent = head
+    hair.location = (0, 0.035, 0.41)
     # Swept fringe makes the head recognizable in silhouette.
     fringe = uv_sphere(f"{role} | hair swoop", (0.28, -0.34, 2.93), (0.31, 0.22, 0.16), hairmat)
     fringe.rotation_euler[1] = -0.22
-    fringe.parent = root
+    fringe.parent = head
+    fringe.location = (0.28, -0.34, 0.35)
     # Facial features face the camera at negative Y.
     eyes = []
     brows = []
     for side in (-1, 1):
         eye = uv_sphere(f"{role} | eye", (side * 0.20, -0.555, 2.64), (0.068, 0.045, 0.095), m["ink"], 24)
-        eye.parent = root
+        eye.parent = head
+        eye.location = (side * 0.20, -0.555, 0.06)
         eyes.append(eye)
         brow = rounded_cube(f"{role} | expressive brow", (side * 0.20, -0.565, 2.80), (0.18, 0.045, 0.045), m["hair"] if not is_nova else m["nova_hair"], 0.02)
-        brow.parent = root
+        brow.parent = head
+        brow.location = (side * 0.20, -0.565, 0.22)
         brows.append(brow)
     mouth = uv_sphere(f"{role} | mouth", (0, -0.565, 2.37), (0.10, 0.025, 0.035), m["ink"], 24)
-    mouth.parent = root
+    mouth.parent = head
+    mouth.location = (0, -0.565, -0.21)
     # Hoodie pocket and drawstrings are simple graphic details, not human realism.
     pocket = rounded_cube(f"{role} | hoodie pocket", (0, -0.225, 1.42), (0.25, 0.035, 0.18), m["hoodie_detail"] if not is_nova else m["gold"], 0.04)
     pocket.parent = root
@@ -196,25 +201,31 @@ def build_character(role, x, m, variant="milo"):
     arms, legs = [], []
     for side in (-1, 1):
         shoulder = empty(f"{role} | shoulder control", (side * 0.31, 0, 2.02), root)
-        local_cylinder(f"{role} | upper arm", shoulder, -0.30, 0.62, 0.075, skin)
-        elbow = uv_sphere(f"{role} | elbow", (0, 0, -0.62), (0.09, 0.09, 0.09), skin)
+        local_cylinder(f"{role} | upper arm", shoulder, -0.30, 0.62, 0.052, skin)
+        elbow = uv_sphere(f"{role} | elbow", (0, 0, -0.62), (0.065, 0.065, 0.065), skin)
         elbow.parent = shoulder
         elbow.location = (0, 0, -0.62)
-        forearm = local_cylinder(f"{role} | forearm", shoulder, -0.92, 0.58, 0.064, skin)
-        wrist = uv_sphere(f"{role} | hand", (0, -0.02, -1.23), (0.11, 0.10, 0.12), skin)
-        wrist.parent = shoulder
-        wrist.location = (0, -0.02, -1.23)
+        elbow_control = empty(f"{role} | elbow control", (0, 0, -0.62), shoulder)
+        local_cylinder(f"{role} | forearm", elbow_control, -0.30, 0.60, 0.047, skin)
+        wrist = uv_sphere(f"{role} | hand", (0, -0.02, -0.60), (0.085, 0.08, 0.09), skin)
+        wrist.parent = elbow_control
+        wrist.location = (0, -0.02, -0.60)
         if side == 1:
-            band = uv_sphere(f"{role} | signature wrist band", (0, -0.02, -1.05), (0.09, 0.075, 0.055), m["orange"] if not is_nova else m["cyan"], 20)
-            band.parent = shoulder
-            band.location = (0, -0.02, -1.05)
-        arms.append((shoulder, side))
+            band = uv_sphere(f"{role} | signature wrist band", (0, -0.02, -0.48), (0.075, 0.065, 0.045), m["orange"] if not is_nova else m["cyan"], 20)
+            band.parent = elbow_control
+            band.location = (0, -0.02, -0.48)
+        arms.append((shoulder, elbow_control, side))
         hip = empty(f"{role} | hip control", (side * 0.15, 0, 1.08), root)
-        local_cylinder(f"{role} | trouser leg", hip, -0.42, 0.86, 0.085, m["pants"])
-        shoe = uv_sphere(f"{role} | sneaker", (0, -0.08, -0.87), (0.22, 0.14, 0.11), m["cream"])
-        shoe.parent = hip
-        shoe.location = (0, -0.08, -0.87)
-        legs.append((hip, side))
+        local_cylinder(f"{role} | upper leg", hip, -0.40, 0.78, 0.060, m["pants"])
+        knee = uv_sphere(f"{role} | knee", (0, 0, -0.79), (0.068, 0.068, 0.068), m["pants"], 20)
+        knee.parent = hip
+        knee.location = (0, 0, -0.79)
+        knee_control = empty(f"{role} | knee control", (0, 0, -0.79), hip)
+        local_cylinder(f"{role} | lower leg", knee_control, -0.30, 0.58, 0.052, m["pants"])
+        shoe = uv_sphere(f"{role} | sneaker", (0, -0.08, -0.59), (0.18, 0.11, 0.085), m["cream"])
+        shoe.parent = knee_control
+        shoe.location = (0, -0.08, -0.59)
+        legs.append((hip, knee_control, side))
     created = [obj for obj in bpy.data.objects if obj not in before]
     return {"root": root, "torso": torso, "head": head, "eyes": eyes,
             "mouth": mouth, "brows": brows, "arms": arms, "legs": legs,
@@ -232,6 +243,11 @@ def animate_character(rig, beat, start, end, index):
     anticipation = start + span//4
     action_frame = start + span//2
     recovery = start + (span*3)//4
+    # Stagger body systems instead of moving like a single mechanical puppet:
+    # gaze/head leads, shoulders follow, elbows finish the gesture, feet settle.
+    head_action_frame = max(start, action_frame - max(1, span // 12))
+    arm_action_frame = max(start, action_frame - max(0, span // 24))
+    leg_action_frame = min(end, action_frame + max(1, span // 14))
 
     # Root motion gives actions weight: compress, act, overshoot, settle.
     travel = 0.42 if action == "run" else 0.20 if action == "walk" else 0.16 if action == "stumble" else 0.0
@@ -254,24 +270,31 @@ def animate_character(rig, beat, start, end, index):
 
     # A small torso compression/release gives actions weight without changing
     # the deliberately simple stickman silhouette.
-    torso_base = (0.34, 0.24, 0.62)
+    torso_base = (0.235, 0.19, 0.49)
     key(torso, start, scale=torso_base)
-    key(torso, anticipation, scale=(0.35, 0.245, 0.59))
-    key(torso, action_frame, scale=(0.337, 0.238, 0.635))
-    key(torso, recovery, scale=(0.343, 0.242, 0.625))
+    key(torso, anticipation, scale=(0.245, 0.195, 0.465))
+    key(torso, action_frame, scale=(0.240, 0.190, 0.505))
+    key(torso, recovery, scale=(0.238, 0.192, 0.497))
     key(torso, end, scale=torso_base)
 
     head_tilt = {"worried":0.16, "curious":-0.10, "surprised":-0.18,
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
-    for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
-                         (action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
-        key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == action_frame else 0)))
-        head.rotation_euler = (angle, 0, 0)
+    prop_x = (float(beat["props"][0].get("x", 0.65)) - 0.5) * 5.0 if beat.get("props") else x + 0.5
+    gaze_turn = max(-0.18, min(0.18, (prop_x - x) * 0.055))
+    for frame, angle, gaze in (
+        (start, 0.0, 0.0),
+        (anticipation, head_tilt*0.35, gaze_turn*0.45),
+        (head_action_frame, head_tilt, gaze_turn),
+        (recovery, -head_tilt*0.25, gaze_turn*0.35),
+        (end, 0.0, 0.0),
+    ):
+        key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == head_action_frame else 0)))
+        head.rotation_euler = (angle, 0, gaze)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-    for pivot, side in rig["arms"]:
-        # Arm rods point down in local space: Y rotation lifts them outward,
-        # while negative X rotation reaches forward toward the experiment.
+    for pivot, elbow_control, side in rig["arms"]:
+        # Two-segment arms: shoulder establishes the gesture, elbow adds a
+        # readable bend so pointing, catching and bracing are not rigid sticks.
         gesture = {
             "point": 1.05 if side == 1 else 0.08,
             "demonstrate": 0.85 if side == 1 else 0.18,
@@ -290,15 +313,27 @@ def animate_character(rig, beat, start, end, index):
             action_rot = (0, -side*gesture, 0)
         key(pivot, start, rotation=start_rot)
         key(pivot, anticipation, rotation=tuple(v*0.25 for v in action_rot))
-        key(pivot, action_frame, rotation=action_rot)
+        key(pivot, arm_action_frame, rotation=action_rot)
         key(pivot, recovery, rotation=tuple(v*0.78 for v in action_rot))
         key(pivot, end, rotation=(0, 0, 0))
-    for pivot, side in rig["legs"]:
+        elbow_bend = 0.0 if action in ("throw", "push") else (0.72 if action in ("catch", "brace", "react", "think") else 0.34)
+        key(elbow_control, start, rotation=(0, 0, 0))
+        key(elbow_control, anticipation, rotation=(elbow_bend*0.25, 0, 0))
+        key(elbow_control, min(end, arm_action_frame + max(1, span // 18)), rotation=(elbow_bend, 0, 0))
+        key(elbow_control, recovery, rotation=(elbow_bend*0.45, 0, 0))
+        key(elbow_control, end, rotation=(0, 0, 0))
+    for pivot, knee_control, side in rig["legs"]:
         swing = 0.42 if action in ("walk", "run", "jump", "stumble") else 0.08
         key(pivot, start, rotation=(0, side*swing, 0))
         key(pivot, anticipation, rotation=(0, -side*swing*0.55, 0))
-        key(pivot, action_frame, rotation=(0, side*swing, 0))
+        key(pivot, leg_action_frame, rotation=(0, side*swing, 0))
         key(pivot, end, rotation=(0, 0, 0))
+        knee_bend = 0.82 if action in ("jump", "fall", "stumble", "catch") else (0.34 if action in ("walk", "run") else 0.06)
+        key(knee_control, start, rotation=(0, 0, 0))
+        key(knee_control, anticipation, rotation=(knee_bend*0.35, 0, 0))
+        key(knee_control, min(end, leg_action_frame + max(1, span // 20)), rotation=(knee_bend, 0, 0))
+        key(knee_control, recovery, rotation=(knee_bend*0.25, 0, 0))
+        key(knee_control, end, rotation=(0, 0, 0))
 
     # A quick, deterministic blink adds life during held beats; skip high-alert
     # expressions so surprise and fear remain visually sustained.
@@ -322,9 +357,9 @@ def animate_character(rig, beat, start, end, index):
     key(rig["mouth"], end, scale=(0.10,0.025,0.035))
     for brow, side in zip(rig["brows"], (-1, 1)):
         brow_lift = 0.075 if emotion == "surprised" else 0.035 if emotion == "worried" else 0.0
-        key(brow, start, location=(side*0.20,-0.565,2.80))
-        key(brow, action_frame, location=(side*0.20,-0.565,2.80+brow_lift))
-        key(brow, end, location=(side*0.20,-0.565,2.80))
+        key(brow, start, location=(side*0.20,-0.565,0.22))
+        key(brow, action_frame, location=(side*0.20,-0.565,0.22+brow_lift))
+        key(brow, end, location=(side*0.20,-0.565,0.22))
 
 
 def build_physics_prop(m, kind, name):
@@ -388,6 +423,30 @@ def animate_prop(obj, beat, start, end, index):
     else:
         key(obj, start, location=(x, y, base+0.8))
         key(obj, end, location=(x, y, base+0.8))
+    # Tie character intent to the prop trajectory. A catch ends in the
+    # character's reach; a throw visibly departs from the character rather
+    # than moving as an unrelated floating object.
+    actors = beat.get("actors", [])
+    if actors:
+        actor = actors[0]
+        actor_x = (float(actor.get("x", 0.3)) - 0.5) * 5.2
+        action = str(actor.get("action", ""))
+        if action == "catch":
+            key(obj, max(start, end - max(2, duration // 5)),
+                location=(actor_x + 0.42, y, 1.72), scale=(0.36, 0.36, 0.36))
+            key(obj, end, location=(actor_x + 0.34, y, 1.58),
+                scale=(0.36, 0.36, 0.36))
+        elif action == "throw":
+            key(obj, start, location=(actor_x + 0.48, y, 2.05))
+            key(obj, start + duration // 3,
+                location=(actor_x + 0.95, y, 2.75))
+            key(obj, end, location=(actor_x + 1.65, y, 2.15),
+                rotation=(0, 0, math.tau))
+        elif action == "push":
+            key(obj, start, location=(actor_x + 0.55, y, base))
+            key(obj, end, location=(actor_x + 1.75, y, base),
+                rotation=(0, 0, math.tau))
+
     # Impact squash is keyed with the contacts above; all other motion stays round.
 
 
@@ -446,15 +505,24 @@ def camera_pose(shot, move, target, phase):
 def animate_camera(camera, beat, start, end):
     shot = beat["camera"]["shot"]
     move = beat["camera"]["move"]
-    actor_x = (float(beat["actors"][0].get("x", 0.3))-0.5)*5.2
-    prop_x = (float(beat["props"][0].get("x", 0.65))-0.5)*5.0
+    actor_xs = [(float(actor.get("x", 0.3))-0.5)*5.2 for actor in beat["actors"]]
+    prop_xs = [(float(prop.get("x", 0.65))-0.5)*5.0 for prop in beat["props"]]
     focus = beat["camera"].get("focus", "hero")
-    target_x = prop_x if focus in ("ball", "impact", "prop", "full_demo") else actor_x
+    if focus in ("ball", "impact", "prop"):
+        target_x = sum(prop_xs) / max(1, len(prop_xs))
+    elif focus == "full_demo":
+        points = actor_xs + prop_xs
+        target_x = (min(points) + max(points)) / 2 if points else 0.0
+    else:
+        target_x = sum(actor_xs) / max(1, len(actor_xs))
     target = (target_x, 0, 1.75 if shot not in ("macro","close") else 1.2)
-    # Orthographic framing must change its scale; moving the camera closer alone
-    # does not create a close-up in an orthographic portrait camera.
-    framing = {"wide":4.8,"medium":3.7,"close":2.8,"macro":2.1,
-               "low_angle":4.0,"overhead":4.6,"over_shoulder":3.5}.get(shot,3.7)
+    # Portrait composite shots widen to contain every teaching subject.
+    framing = {"wide":5.2,"medium":4.1,"close":3.0,"macro":2.2,
+               "low_angle":4.3,"overhead":5.0,"over_shoulder":3.8}.get(shot,4.1)
+    if focus == "full_demo":
+        points = actor_xs + prop_xs
+        spread = max(points) - min(points) if len(points) > 1 else 0.0
+        framing = max(framing, 3.8 + spread * 0.72)
     zoom = {"push_in":-0.22,"pull_out":0.22,"reveal":-0.14,"orbit":-0.06,
             "track":-0.03,"follow":-0.08,"crane":0.04}.get(move,0.0)
     for frame, phase in ((start,0.0),(start+(end-start)//2,0.5),(end,1.0)):
@@ -470,12 +538,12 @@ def add_caption(camera, caption, start, end, m, index):
     text = bpy.data.curves.new(f"Beat {index+1} caption", "FONT")
     text.body = str(caption or "").upper()[:64]
     text.align_x = "CENTER"
-    text.size = 0.34
-    text.extrude = 0.002
+    text.size = 0.20
+    text.extrude = 0.001
     obj = bpy.data.objects.new(f"Caption | beat {index+1}", text)
     bpy.context.collection.objects.link(obj)
     obj.parent = camera
-    obj.location = (0, -3.25, -8.0)
+    obj.location = (0, -3.05, -8.0)
     text.materials.append(m["cream"])
     # Pop in, hold, and fade out with scale animation in camera space.
     key(obj, start, scale=(0.001, 0.001, 0.001))

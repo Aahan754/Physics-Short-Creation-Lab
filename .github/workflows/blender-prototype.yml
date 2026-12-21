@@ -27,7 +27,7 @@ jobs:
           python3 -m pytest -q tests/test_blender_story.py tests/test_blender_render_utils.py
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/bouncing_ball.json \
-            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24 --samples 2 --render-scale 0.5 --resume
+            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24 --samples 4 --render-scale 0.6666667 --resume
           python3 - <<'PY'
           import glob, json, os
           plan = json.load(open("output/storyboard.json", encoding="utf-8"))
