@@ -63,3 +63,13 @@ def test_story_renderer_exports_reviewable_storyboard_and_contact_sheet(tmp_path
     render_story_frames(script, str(frames), seconds=2, fps=2)
     assert (tmp_path / "storyboard.json").exists()
     assert (tmp_path / "contact-sheet.jpg").exists()
+
+
+def test_character_color_is_stable_for_role_across_scene_order():
+    from studio.storyboard import normalize_scene
+    first = normalize_scene({"actors": [{"role": "hero", "action": "run"}]}, 0)
+    later = normalize_scene({"actors": [{"role": "witness", "action": "react"}, {"role": "hero", "action": "jump"}]}, 3)
+    hero_first = next(a for a in first["actors"] if a["role"] == "hero")
+    hero_later = next(a for a in later["actors"] if a["role"] == "hero")
+    assert hero_first["color"] == hero_later["color"]
+    assert later["camera"]["move"] in {"track", "push_in", "pull_out", "pan", "orbit", "crane", "tilt", "reveal", "follow"}
