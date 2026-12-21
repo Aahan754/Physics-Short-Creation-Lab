@@ -428,6 +428,12 @@ def draw_physics_action(draw, kind, phase, x, y, accent):
 
 
 
+def should_draw_physics_overlay(scene):
+    """Keep symbolic physics overlays for teaching beats, not every decorative scene."""
+    purpose = str(scene.get("story_purpose", "")).lower()
+    return purpose in {"experiment", "reveal", "payoff"}
+
+
 def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     # Normalize legacy and new agent scenes through the same deterministic plan.
     from studio.storyboard import normalize_scene
@@ -453,7 +459,8 @@ def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     physics_x, physics_y = 500, 575
     if shot in ("close","macro"):
         physics_x, physics_y = 500, 530
-    draw_physics_action(d, scene["physics_visual"], phase, physics_x, physics_y, accent)
+    if should_draw_physics_overlay(scene):
+        draw_physics_action(d, scene["physics_visual"], phase, physics_x, physics_y, accent)
     # Props have authored world coordinates and motion; the demonstration changes over the beat.
     for i, item in enumerate(scene["props"]):
         px = int(item["x"]*W + 24*math.sin(phase*math.tau+i))
