@@ -24,7 +24,7 @@ jobs:
           python3 -m pytest -q tests/test_blender_story.py
           blender --background --python studio/blender/episode_scene.py -- \
             --story studio/blender/examples/bouncing_ball.json \
-            --frames-dir output/3d_frames --width 720 --height 1280 --fps 24
+            --frames-dir output/3d_frames --width 1080 --height 1920 --fps 24
           frame_count="$(find output/3d_frames -maxdepth 1 -type f -name 'frame_*.png' | wc -l)"
           if [ "$frame_count" -lt 100 ]; then
             echo "Expected a full episode render; found only $frame_count frames."
@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           ffmpeg -y -framerate 24 -start_number 1 -i output/3d_frames/frame_%04d.png \
             -i output/narration.mp3 \
-            -vf "scale=1080:1920:flags=lanczos,subtitles=output/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=170',format=yuv420p" \
+            -vf "subtitles=output/narration.vtt:force_style='FontName=DejaVu Sans,FontSize=24,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101010,BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=170',format=yuv420p" \
             -c:v libx264 -preset veryfast -crf 19 \
             -c:a aac -b:a 192k -shortest -movflags +faststart \
             output/blender-stickman-prototype.mp4
