@@ -248,8 +248,17 @@ def build_scene(args):
     bpy.context.scene.camera = camera
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 32
+    # Blender 5.0's Ubuntu package exposes the Eevee engine as BLENDER_EEVEE;
+    # newer/older builds may expose Eevee Next under its own identifier.
+    available_engines = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+    if "BLENDER_EEVEE_NEXT" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    elif "BLENDER_EEVEE" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE"
+    else:
+        raise RuntimeError(f"No supported Eevee render engine found: {sorted(available_engines)}")
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 32
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
     scene.render.resolution_percentage = 100
