@@ -9,7 +9,8 @@ The old Blender prototype was a hard-coded eight-second classroom scene. It was 
 3. **Procedural 3D set** — a dimensional classroom/lab set with foreground floor inlays, framed wall details, workbench, window, beveled props, contact shadows, warm key, cool fill, and rim light.
 4. **Story-driven performance** — actor actions/emotions drive head, arm, leg, and root animation. The physics prop is continuous across beats. Ball bounce beats include floor contacts, decreasing rebound peaks, and squash-and-stretch.
 5. **Camera direction** — each story beat controls shot size, camera move, and focus. Captions are placed in camera space so they remain legible through camera moves.
-6. **Post-production** — a neural narration track is generated, the vertical video is encoded to 1080×1920, and the workflow creates a contact sheet plus storyboard/QA metadata for human review.
+6. **Render observability and recovery** — Blender renders frames individually, emits throughput and ETA checkpoints, verifies each PNG's dimensions and end marker, and can skip intact frames when `--resume` is used. Persistent render data is enabled where supported.
+7. **Post-production** — a neural narration track is generated, the vertical video is encoded to 1080×1920, and the workflow creates a contact sheet plus storyboard/QA metadata for human review. The workflow verifies every expected frame number before encoding.
 
 ## Character lock
 
@@ -43,3 +44,12 @@ Any category below 8 means revise the engine/episode and render again. Do not av
 ## Safe rollout
 
 The Blender workflow remains manually triggered. The existing daily Pillow renderer and YouTube publishing gate are not switched over by this change. Publishing stays disabled until several full episodes are manually reviewed and approved.
+
+
+## Cloud render reliability upgrades
+
+The render job no longer relies on Blender's opaque all-at-once animation render call. It writes one explicitly numbered PNG at a time and logs a progress checkpoint every 12 frames with elapsed time, measured render FPS, skipped frames, and an estimated remaining time. A failed or interrupted frame is not counted as complete.
+
+With `--resume`, a frame is reused only when its PNG signature, IHDR dimensions, and IEND trailer match the requested output. Invalid or partial files are removed and rerendered. The workflow then checks that every frame from 0001 through the storyboard's exact expected frame count exists before video encoding. This makes slow renders diagnosable and protects the final MP4 from silently missing frames.
+
+The 8-sample cloud preset is a speed-oriented starting point, not a claim that visual quality is unchanged. Review the first full-resolution render for noise, flicker, and fine-detail loss before promoting it.
