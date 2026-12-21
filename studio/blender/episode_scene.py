@@ -276,7 +276,7 @@ def animate_character(rig, beat, start, end, index):
                  "confident":0.08, "focused":0.04}.get(emotion, 0.0)
     for frame, angle in ((start, 0.0), (anticipation, head_tilt*0.35),
                          (head_action_frame, head_tilt), (recovery, -head_tilt*0.25), (end, 0.0)):
-        key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == action_frame else 0)))
+        key(head, frame, location=(0, 0, 2.58 + (0.10 if emotion == "surprised" and frame == head_action_frame else 0)))
         head.rotation_euler = (angle, 0, 0)
         head.keyframe_insert(data_path="rotation_euler", frame=frame)
 
