@@ -26,7 +26,7 @@ def build_render_plan(package: dict[str, Any], profile: str = "preview") -> dict
 
     errors = validate_episode(package)
     if errors:
-        raise ValueError("Episode preflight failed:\\n- " + "\\n- ".join(errors))
+        raise ValueError("Episode preflight failed:\n- " + "\n- ".join(errors))
     if profile not in PROFILES:
         raise ValueError(f"Unknown render profile {profile!r}; choose one of {sorted(PROFILES)}")
 
@@ -82,7 +82,7 @@ def write_render_plan(plan: dict[str, Any], destination: str | Path) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(target.name + ".tmp")
     try:
-        temporary.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        temporary.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         os.replace(temporary, target)
     finally:
         if temporary.exists():
