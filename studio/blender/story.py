@@ -100,3 +100,19 @@ def compile_episode(payload, fps=24, minimum_scenes=3):
         "total_frames": total_frames,
         "scenes": clean,
     }
+
+
+def bounce_peak_heights(beat_index, base_peaks=(2.65, 1.85, 1.30, 0.92, 0.66),
+                        height_retention=0.82):
+    """Return lower rebound heights as the same experiment progresses across beats.
+
+    Height retention is an authored visual parameter (not a universal material
+    constant); it keeps the teaching sequence visibly cumulative instead of
+    resetting every scene to the same first-bounce height.
+    """
+    if not isinstance(beat_index, int) or beat_index < 0:
+        raise ValueError("beat_index must be a non-negative integer")
+    retention = float(height_retention)
+    if not math.isfinite(retention) or not 0.0 < retention <= 1.0:
+        raise ValueError("height_retention must be in (0, 1]")
+    return [round(float(peak) * retention ** beat_index, 4) for peak in base_peaks]
