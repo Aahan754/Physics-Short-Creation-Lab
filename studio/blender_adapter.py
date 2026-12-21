@@ -52,8 +52,8 @@ def _physics_visual(shot: dict[str, Any], beat: dict[str, Any]) -> str:
     text = " ".join(str(shot.get(k, "")) for k in ("physics_model", "focus_target", "blocking_action"))
     text += " " + " ".join(str(beat.get(k, "")) for k in ("action", "visual_proof", "narration_line"))
     lowered = text.lower()
+    if any(w in lowered for w in ("impact", "collision", "squash", "compression", "contact")): return "collision"
     if any(w in lowered for w in ("energy", "sound", "heat", "transfer")): return "energy"
-    if any(w in lowered for w in ("impact", "collision", "squash", "contact")): return "collision"
     if "gravity" in lowered or "fall" in lowered: return "gravity"
     return ""
 
