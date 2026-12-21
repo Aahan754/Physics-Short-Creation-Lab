@@ -12,7 +12,7 @@ jobs:
       - name: Install Blender, FFmpeg, and voice/contact-sheet tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libxrender1 libxi6 libxkbcommon0
           python3 -m pip install --break-system-packages edge-tts pillow pytest
           blender --version
           ffmpeg -version
