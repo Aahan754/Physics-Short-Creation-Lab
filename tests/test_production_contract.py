@@ -39,7 +39,12 @@ def package_fixture():
          "end_frame": 1 + i * 72, "camera_intent": "follow cause and effect",
          "focus_target": "ball", "blocking_action": "actor demonstrates the beat",
          "physics_model": "damped bounce energy transfer",
-         "asset_refs": ["milo@1.0", "ball@1.0"]}
+         "asset_refs": ["milo@1.0", "ball@1.0"],
+         "visual_plan": {"camera": {"shot": "medium", "move": "track", "focus": "ball"},
+                         "actors": [{"role": "milo", "action": "react", "emotion": "curious", "x": 0.3, "scale": 1.0}],
+                         "props": [{"kind": "ball", "motion": "bounce", "x": 0.65, "y": 0.5}],
+                         "physics_visual": "energy",
+                         "physics": {"model": "vertical_bounce", "drop_height_m": 2.0, "restitution": 0.84, "gravity_m_s2": 9.81}}}
         for i in range(1, 6)
     ]
     return {
