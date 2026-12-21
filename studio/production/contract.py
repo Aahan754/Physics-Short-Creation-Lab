@@ -59,6 +59,7 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
         science = {}
     if not nonempty(science.get("learning_objective")):
         errors.append("science.learning_objective is required")
+    claim_ids: set[str] = set()
     sources = science.get("sources")
     domains: set[str] = set()
     if not isinstance(sources, list) or len(sources) < 2:
@@ -96,7 +97,6 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
     if not isinstance(claims, list) or not claims:
         errors.append("science.claims must contain at least one claim")
         claims = []
-    claim_ids: set[str] = set()
     for i, claim in enumerate(claims):
         if not isinstance(claim, dict):
             errors.append(f"science.claims[{i}] must be an object")
@@ -181,6 +181,11 @@ def validate_episode(package: dict[str, Any]) -> list[str]:
         line = beat.get("narration_line")
         if nonempty(line) and nonempty(narration) and line not in narration:
             errors.append(f"editorial.beats[{i}] narration_line must excerpt narration")
+        claim_refs = beat.get("claim_ids")
+        if not isinstance(claim_refs, list) or not claim_refs:
+            errors.append(f"editorial.beats[{i}] needs claim_ids")
+        elif any(not isinstance(ref, str) or ref not in claim_ids for ref in claim_refs):
+            errors.append(f"editorial.beats[{i}] references an unknown science claim")
         if not isinstance(beat.get("shot_ids"), list) or not beat["shot_ids"]:
             errors.append(f"editorial.beats[{i}] needs shot_ids")
     if not REQUIRED_PURPOSES.issubset(purposes):
