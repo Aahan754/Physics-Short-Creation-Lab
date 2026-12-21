@@ -489,7 +489,7 @@ def set_up_scene(config, frames_dir):
     else:
         raise RuntimeError(f"No supported Eevee engine: {sorted(engines)}")
     if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
-        scene.eevee.taa_render_samples = 48
+        scene.eevee.taa_render_samples = 32
     scene.render.resolution_x = config.width
     scene.render.resolution_y = config.height
     scene.render.resolution_percentage = 100
