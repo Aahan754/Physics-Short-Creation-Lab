@@ -32,10 +32,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-      - name: Install Blender, FFmpeg and Pillow
+      - name: Install Blender, FFmpeg, Pillow and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-pil
+          sudo apt-get install -y blender ffmpeg python3-pil libegl1 libgl1 libgles2
+          test -e /usr/lib/x86_64-linux-gnu/libEGL.so.1
           blender --version
       - name: Render the articulated 2.5D puppet
         run: |
