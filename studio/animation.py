@@ -240,6 +240,116 @@ def draw_caption(draw, caption, scene_index, total_scenes, phase):
     draw.rounded_rectangle((bar_x,bar_y,bar_x+bar_w*progress,bar_y+5), 3, fill=(255,190,80,255))
 
 
+
+def physics_visual_kind(scene):
+    """Choose a teachable diagram for this physics beat."""
+    allowed = {"gravity", "air_resistance", "projectile", "orbit", "wave", "refraction", "circuit", "magnetism", "collision", "generic"}
+    explicit = str(scene.get("physics_visual", "")).strip().lower().replace("-", "_").replace(" ", "_")
+    if explicit in allowed: return explicit
+    text = " ".join(str(scene.get(k, "")) for k in ("visual", "caption", "action")).lower()
+    rules = [
+        ("air_resistance", ("air resistance", "drag", "terminal velocity")),
+        ("refraction", ("refraction", "refract", "light bends", "snell")),
+        ("circuit", ("circuit", "electric current", "voltage", "resistor", "battery")),
+        ("magnetism", ("magnet", "magnetic field")),
+        ("wave", ("wave", "frequency", "wavelength", "sound")),
+        ("orbit", ("orbit", "satellite", "planet")),
+        ("projectile", ("projectile", "trajectory", "cannon", "thrown")),
+        ("collision", ("collision", "momentum", "crash", "bounce")),
+        ("gravity", ("gravity", "fall", "drop", "weight", "free fall")),
+    ]
+    return next((kind for kind, words in rules if any(w in text for w in words)), "generic")
+
+
+def draw_explanatory_visual(draw, scene, phase, accent):
+    """Render a labeled science diagram beside the character."""
+    kind = physics_visual_kind(scene)
+    x0, y0, x1, y1 = 355, 205, 675, 805
+    draw.rounded_rectangle((x0,y0,x1,y1),24,fill=(8,15,28,218),outline=(*accent,220),width=3)
+    titles = {"gravity":"GRAVITY","air_resistance":"TWO FORCES","projectile":"PROJECTILE PATH","orbit":"ORBIT","wave":"WAVE MOTION","refraction":"LIGHT BENDS","circuit":"CLOSED CIRCUIT","magnetism":"MAGNETIC FIELD","collision":"MOMENTUM","generic":"CAUSE AND EFFECT"}
+    draw.text((x0+18,y0+18),titles[kind],font=font(22,True),fill=(255,255,255,255))
+    white=(245,248,252,255); yellow=(255,204,92,255); cyan=(100,220,235,255); red=(255,125,112,255)
+    def arrow(p,q,color,label):
+        draw.line((p,q),fill=color,width=7)
+        ang=math.atan2(q[1]-p[1],q[0]-p[0]); size=18
+        l=(q[0]-size*math.cos(ang-.55),q[1]-size*math.sin(ang-.55))
+        r=(q[0]-size*math.cos(ang+.55),q[1]-size*math.sin(ang+.55))
+        draw.polygon((q,l,r),fill=color)
+        draw.text((p[0]+5,p[1]-30),label,font=font(16,True),fill=color)
+    if kind == "gravity":
+        bx,by=515,350+int(190*phase*phase)
+        draw.ellipse((bx-30,by-30,bx+30,by+30),fill=yellow,outline=white,width=4)
+        arrow((bx+55,by-55),(bx+55,min(735,by+125)),red,"WEIGHT")
+        draw.text((x0+22,y1-65),"Downward acceleration",font=font(16,True),fill=white)
+    elif kind == "air_resistance":
+        bx,by=515,500
+        draw.ellipse((bx-30,by-30,bx+30,by+30),fill=yellow,outline=white,width=4)
+        arrow((bx+55,by-65),(bx+55,by-5),cyan,"DRAG")
+        arrow((bx-55,by+65),(bx-55,by+5),red,"WEIGHT")
+        draw.text((x0+22,y1-65),"Opposing forces",font=font(16,True),fill=white)
+    elif kind in ("projectile","collision"):
+        if kind == "projectile":
+            pts=[(x0+28+int(255*i/30),y0+420-int(260*4*(i/30)*(1-i/30))) for i in range(31)]
+            draw.line(pts,fill=yellow,width=6)
+            px,py=pts[int(30*phase)]
+            draw.ellipse((px-13,py-13,px+13,py+13),fill=white)
+            arrow((px,py),(min(x1-18,px+75),max(y0+90,py-40)),cyan,"VELOCITY")
+            draw.text((x0+22,y1-65),"Horizontal + vertical motion",font=font(14,True),fill=white)
+        else:
+            left=430+int(35*math.sin(phase*math.pi)); right=600-int(35*math.sin(phase*math.pi))
+            draw.ellipse((left-27,453,left+27,507),fill=cyan,outline=white,width=3)
+            draw.ellipse((right-27,453,right+27,507),fill=red,outline=white,width=3)
+            arrow((left+5,535),(left+85,535),cyan,"BEFORE")
+            arrow((right-5,600),(right-85,600),red,"AFTER")
+            draw.text((x0+22,y1-65),"Momentum is transferred",font=font(14,True),fill=white)
+    elif kind == "orbit":
+        cx,cy=515,505
+        draw.ellipse((cx-65,cy-65,cx+65,cy+65),fill=(76,145,215,255),outline=white,width=4)
+        draw.ellipse((cx-120,cy-120,cx+120,cy+120),outline=cyan,width=3)
+        ang=phase*math.tau; sx,sy=cx+int(120*math.cos(ang)),cy+int(120*math.sin(ang))
+        draw.ellipse((sx-15,sy-15,sx+15,sy+15),fill=yellow,outline=white,width=3)
+        arrow((sx,sy),(sx-int(55*math.cos(ang)),sy-int(55*math.sin(ang))),red,"INWARD")
+        draw.text((x0+22,y1-65),"Gravity bends the path",font=font(15,True),fill=white)
+    elif kind == "wave":
+        mid=500
+        pts=[(x0+20+i*9,mid-int(85*math.sin(i/30*math.tau*1.6))) for i in range(31)]
+        draw.line(pts,fill=cyan,width=6)
+        draw.line((x0+20,mid,x1-20,mid),fill=(255,255,255,100),width=2)
+        draw.line((x0+95,mid+120,x0+95,mid-120),fill=yellow,width=3)
+        draw.text((x0+22,y1-65),"Amplitude and wavelength",font=font(14,True),fill=white)
+    elif kind == "refraction":
+        boundary=510
+        draw.line((x0+20,boundary,x1-20,boundary),fill=white,width=4)
+        draw.text((x0+22,boundary-45),"AIR",font=font(16,True),fill=white)
+        draw.text((x0+22,boundary+25),"GLASS / WATER",font=font(14,True),fill=white)
+        draw.line((480,320,480,boundary+210),fill=(255,255,255,120),width=2)
+        draw.line((405,365,480,boundary),fill=yellow,width=7)
+        draw.line((480,boundary,555,boundary+145),fill=cyan,width=7)
+        draw.text((x0+22,y1-65),"Direction changes at boundary",font=font(13,True),fill=white)
+    elif kind == "circuit":
+        draw.line((430,390,600,390,600,650,430,650,430,390),fill=cyan,width=7)
+        draw.rectangle((415,485,445,555),fill=red,outline=white,width=3)
+        draw.ellipse((565,470,635,540),outline=yellow,width=6)
+        draw.line((585,505,615,505),fill=yellow,width=4)
+        for i in range(4):
+            px=455+int(((phase+i*.25)%1)*125)
+            draw.ellipse((px-7,382,px+7,398),fill=yellow)
+        draw.text((x0+22,y1-65),"Charges move in a loop",font=font(15,True),fill=white)
+    elif kind == "magnetism":
+        draw.rounded_rectangle((460,440,570,555),12,fill=red,outline=white,width=3)
+        draw.text((478,480),"N",font=font(28,True),fill=white)
+        draw.text((478,515),"S",font=font(28,True),fill=white)
+        for rad in (85,125):
+            draw.arc((515-rad,495-rad,515+rad,495+rad),190,350,fill=cyan,width=4)
+            draw.arc((515-rad,495-rad,515+rad,495+rad),10,170,fill=cyan,width=4)
+        draw.text((x0+22,y1-65),"Field surrounds the magnet",font=font(14,True),fill=white)
+    else:
+        draw.text((x0+25,390),"CAUSE",font=font(27,True),fill=yellow)
+        draw.text((x0+25,460),"↓",font=font(52,True),fill=white)
+        draw.text((x0+25,545),"EFFECT",font=font(27,True),fill=cyan)
+        draw.text((x0+22,y1-65),"Watch the change",font=font(16,True),fill=white)
+
+
 def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     kind = scene_kind(scene)
     action = action_kind(scene)
@@ -263,6 +373,7 @@ def render_scene_frame(scene, phase, scene_index, total_scenes, title, seed=0):
     elif action == 'jump':
         py -= int(150 * math.sin(math.pi * phase))
     prop(d, prop_kind, px, py, phase, accent)
+    draw_explanatory_visual(d, scene, phase, accent)
     emotion = "surprised" if action in ("fall","jump") else "happy" if action == "run" else "curious"
     cx = 245 + drift if action != 'run' else 145 + 300 * smooth(phase)
     palette = [(239,113,86),(92,177,218),(194,155,232),(238,185,78)]
